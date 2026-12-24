@@ -12,8 +12,7 @@ export default function NewsPage() {
     <main>
       <header className="site-header">
         <Link className="brand" href="/" aria-label="I LOVE HKSTP 首頁">
-          <span className="brand-mark">I♥</span>
-          <span>HKSTP</span>
+          <span>I LOVE HKSTP</span>
         </Link>
         <nav className="main-nav" aria-label="主要導航">
           <Link href="/#about">關於我們</Link>
