@@ -2,21 +2,27 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { issuesUrl, localPath, type Language } from "./locale";
+import { issuesUrl, localPath, repository, type Language } from "./locale";
+import { selectPosts } from "./community-posts";
 import { Icon } from "./icons";
 
-type Post = { id: number; title: string; body: string; truncated: boolean; author: string };
+const feed = `https://api.github.com/repos/${repository}/issues?state=open&per_page=100&sort=created&direction=desc`;
 
 export function Community({ lang }: { lang: Language }) {
   const en = lang === "en";
-  const [posts, setPosts] = useState<Post[] | "error" | null>(null);
+  const [posts, setPosts] = useState<ReturnType<typeof selectPosts> | "error" | null>(null);
   useEffect(() => {
     const controller = new AbortController();
-    fetch("/api/community", { signal: controller.signal })
+    fetch(feed, {
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]),
+    })
       .then((response) => {
         if (!response.ok) throw new Error();
         return response.json();
       })
+      .then(selectPosts)
       .then(setPosts)
       .catch(() => { if (!controller.signal.aborted) setPosts("error"); });
     return () => controller.abort();

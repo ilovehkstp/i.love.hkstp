@@ -13,14 +13,14 @@ export function FAQ({ lang }: { lang: Language }) {
   const en = lang === "en";
   const home = localPath(lang);
   const questions = en ? [
-    ["Where will my story appear?", "The homepage shows open GitHub issues with [投稿] at the start of the title, a headline and a description. Allow a few minutes and refresh. Check that the prefix is intact if your post is missing. Community posts are separate from our editorial articles."],
+    ["Where will my story appear?", "The homepage shows up to 12 recent submissions. Your browser loads them directly from GitHub. Allow a few minutes and refresh. If yours is missing, check that your issue is open and includes [投稿] at the start of the title, a headline and a description. Older posts stay on GitHub."],
     ["Can I write in Chinese or English?", "Yes. We show posts as submitted in either language. Readers can switch the site language in the header."],
     ["Can I edit or withdraw my post?", "Open your issue on GitHub to edit it. Closing it or removing [投稿] takes it out of the feed after the next refresh. The GitHub issue and its history remain public."],
     ["How do I report a problem?", "Open the original post on GitHub and use the menu beside the post to report abuse to GitHub. Avoid re-posting anyone’s private information."],
     ["Does HKSTP run this site?", "No. I Love HKSTP is independent. Reader submissions reflect their authors’ views."],
     ["How do language suggestions work?", "We use Cloudflare’s country estimate for your connection. Your browser remembers your choice. You can switch languages at any time or dismiss a suggestion when you return."],
   ] : [
-    ["投稿後在哪裏看到文章？", "首頁會顯示標題以 [投稿] 開頭、有題目和內文、仍然開放的 GitHub 議題。請等候數分鐘後重新整理。若未見投稿，請檢查標題前綴。「讀者投稿」與本站編寫的文章分開展示。"],
+    ["投稿後在哪裏看到文章？", "首頁會顯示最多 12 篇近期投稿，由你的瀏覽器直接從 GitHub 載入。請等候數分鐘後重新整理。若未見投稿，請檢查議題是否仍然開放、標題是否以 [投稿] 開頭，並已填寫題目和內文。較早的投稿可在 GitHub 閱讀。"],
     ["可以用中文或英文投稿嗎？", "可以。讀者投稿保留原文，不會自動翻譯。網站介面可隨時在頁首切換語言。"],
     ["如何修改或撤回投稿？", "前往 GitHub 開啟你的議題即可修改。關閉議題或移除標題開頭的 [投稿]，下次更新後網站便會移除該帖。原議題及編輯紀錄仍會在 GitHub 公開。"],
     ["如何舉報不當內容？", "在 GitHub 開啟原帖，按帖文旁邊的選單向 GitHub 舉報。請勿轉載他人的私隱資料。"],
