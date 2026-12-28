@@ -3,7 +3,10 @@ import { Search, StoryGrid } from "../library";
 import { stories } from "../stories";
 import { SavedStories } from "./saved";
 
-export const metadata = { title: "園區新聞與故事" };
+export const metadata = {
+  title: "園區新聞與故事",
+  alternates: { canonical: "/news" },
+};
 
 export default async function NewsPage({ searchParams }: PageProps<"/news">) {
   const params = await searchParams;

@@ -5,6 +5,8 @@ import { Icon } from "./icons";
 import { StoryGrid, Search } from "./library";
 import { stories } from "./stories";
 
+export const metadata = { alternates: { canonical: "/" } };
+
 export default function Home() {
   return (
     <main>

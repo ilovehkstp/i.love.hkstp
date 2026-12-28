@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Header, Logo } from "./header";
+import { siteOrigin } from "./site";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteOrigin),
   title: {
     default: "I Love HKSTP｜香港科學園獨立社區",
     template: "%s｜I Love HKSTP",

@@ -12,7 +12,12 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/news/[slug]">) {
   const { slug } = await params;
   const story = stories.find((item) => item.slug === slug);
-  return { title: story?.title, description: story?.summary };
+  if (!story) notFound();
+  return {
+    title: story.title,
+    description: story.summary,
+    alternates: { canonical: `/news/${story.slug}` },
+  };
 }
 
 export default async function ArticlePage({ params }: PageProps<"/news/[slug]">) {
