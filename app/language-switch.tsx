@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
+import { Suspense, useEffect, useState, type ComponentProps } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
 import { localPath, type Language } from "./locale";
 
 const preference = "ilovehkstp:language";
@@ -17,6 +17,13 @@ function remember(lang: Language, stay = false) {
   } catch {
     // Language links still work when storage is disabled.
   }
+}
+
+// The archive is server-rendered per request. Include its filters in the HTML
+// so the link also works before hydration and when opened in a new tab.
+function LanguageLink({ href, ...props }: ComponentProps<"a">) {
+  const query = useSearchParams().toString();
+  return <a {...props} href={query ? `${href}?${query}` : href} />;
 }
 
 export function LanguageSwitch({ lang }: { lang: Language }) {
@@ -92,14 +99,23 @@ export function LanguageSwitch({ lang }: { lang: Language }) {
     setSuggest(false);
   }
 
+  const link: ComponentProps<"a"> = {
+    className: "language",
+    href: destination,
+    hrefLang: en ? "zh-HK" : "en",
+    "aria-label": en ? "切換至繁體中文" : "Switch to English",
+    children: en ? "繁中" : "EN",
+    onClick(event) {
+      event.currentTarget.href = destination + location.search + location.hash;
+      remember(other);
+    },
+  };
+
   return (
     <>
-      <a className="language" href={destination} hrefLang={en ? "zh-HK" : "en"}
-        aria-label={en ? "切換至繁體中文" : "Switch to English"}
-        onClick={(event) => {
-          event.currentTarget.href = destination + location.search + location.hash;
-          remember(other);
-        }}>{en ? "繁中" : "EN"}</a>
+      <Suspense fallback={<a {...link} />}>
+        <LanguageLink {...link} />
+      </Suspense>
       {suggest && (
         <aside role="region" aria-label="Language · 語言" className="language-prompt" lang={en ? "zh-HK" : "en"}>
           <strong>{en ? "想用繁體中文閱讀嗎？" : "Prefer to read in English?"}</strong>
