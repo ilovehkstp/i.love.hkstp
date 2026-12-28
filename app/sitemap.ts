@@ -1,11 +1,12 @@
 import type { MetadataRoute } from "next";
 import { siteOrigin } from "./site";
-import { stories } from "./stories";
+import { storiesFor } from "./stories";
+import { alternates } from "./locale";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  return [
-    { url: `${siteOrigin}/` },
-    { url: `${siteOrigin}/news` },
-    ...stories.map(({ slug }) => ({ url: `${siteOrigin}/news/${slug}` })),
-  ];
+  const paths = ["/", "/news", "/faq", ...storiesFor("zh").map(({ slug }) => "/news/" + slug)];
+  return paths.flatMap((path) => (["zh", "en"] as const).map((lang) => {
+    const { canonical, languages } = alternates(lang, path);
+    return { url: siteOrigin + canonical, alternates: { languages } };
+  }));
 }

@@ -29,3 +29,13 @@ BOTTOM LEFT: warm coral vermilion red background. A high contrast black-and-whit
 BOTTOM RIGHT: pastel spring green mint background. Black and white cutout photo of a cyclist in casual clothing on a bicycle, side profile, on Pak Shek Kok waterfront promenade, dramatic layers of mountains, Tolo harbour, a streetlight and tiny flying birds.
 Make sure each subject is fully contained in its own frame. 2 rows, 2 columns.
 ```
+
+## Mil Mill lease dispute
+
+[mill-move.webp](../public/art/mill-move.webp) is the WebP export of the built-in image generation tool's illustration.
+
+### Generation prompt
+
+```text
+Wide 3:2 editorial collage illustration for a Hong Kong independent magazine story about the relocation of a beverage carton recycler in Yuen Long. Full bleed flat sunny golden yellow paper background. Retro zine graphic design. A cutout black-and-white photograph with coarse newspaper halftone: over-sized battered drinks carton with a bent straw, sporting a bold black recycling symbol on its front, dominant on the left, and a silver factory key dangling from a ring held by a cutout hand coming in from top right. Behind them at the bottom of the frame a black and white torn paper panorama of low industrial warehouses, compressed bales of recycling paper and Hong Kong mountain silhouettes. Three tiny black hand drawn emphasis strokes around the key. Beautiful high contrast, striking, playful, clear graphic hierarchy, tactile ink and ripped paper edges, very legible as a small thumbnail. Single scene. No writing, no letters, no logos or brand names, no captions, no framing, no mockup.
+```
