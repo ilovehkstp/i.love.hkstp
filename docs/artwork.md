@@ -1,0 +1,31 @@
+# I Love HKSTP artwork
+
+The smiling heart logo is in [heart.svg](../public/heart.svg). The homepage uses a separate [display wordmark](../public/title.svg). Both are hand-coded vectors. The [favicon](../app/favicon.ico) uses the heart.
+
+The following illustrations were made with the built-in image generation tool. They are editorial illustrations, not documentary photographs.
+
+## Homepage collage
+
+[park.webp](../public/art/park.webp) is the WebP export. The page adds the smiling heart as a separate layer.
+
+### Generation prompt
+
+```text
+Create a polished, wide landscape 3:2 editorial photomontage cutout for a witty independent Hong Kong Science Park zine. Only the collage artwork. Isolated on pure blank WHITE background for blending on website. Inspired by Japanese graphic poster layouts, DIY newspaper cut-and-paste, pop art, sharp screen print. Punchy black and white archival photograph collage with ONE spot color of vivid cherry vermilion red #ff332b. No gradients or ambient shadows.
+A beautiful, very prominent and realistic black-and-white photographic cutout of Hong Kong Science Park's "Golden Egg" Charles K. Kao Auditorium in Pak Shek Kok. A gigantic smooth metallic shiny horizontal egg ellipsoid shell clad in curved grid of interlocking rectangular metal panels suspended on splayed white pillars, in a dramatic close low-angle three-quarter view in the foreground just right of center. Close and iconic! The shiny oval metal shell fills almost HALF the width. Flanked behind by authentic mid-rise Hong Kong science park angular rectangular modern glass office blocks, skybridges connecting to the egg, a few tiny pedestrians and palm trees at ground level for scale. On the left: receding layers of Hong Kong mountain ridges cut out of grainy monochrome paper. The silhouette of the collage rises up from bottom left and becomes tallest on the right. Behind the silver egg on the upper middle a big solid vermilion red circular sun of offset-printed ink texture partly obscured by the silver egg and architecture. Above left a few tiny black flying birds. A few expressive black marker emphasis strokes radiating out next to the top of the egg. Elaborately detailed grainy printed photo halftone dots visible throughout, high contrast, strong black shadows, bright whites, authentic modern editorial designer quality. The collage rests on a rough torn newsprint base, with a ragged ripped diagonal bottom edge. The entire artwork is isolated on blank pure white, tiny white margins on all sides, no box frame. Composition should be wide landscape, not square. No text, NO letters, NO typography or signage, no waves, no mockup, no border, no watermark.
+```
+
+## Story covers
+
+The four panels were exported individually as [bus.webp](../public/art/bus.webp), [mif.webp](../public/art/mif.webp), [robot.webp](../public/art/robot.webp) and [bicycle.webp](../public/art/bicycle.webp).
+
+### Generation prompt
+
+```text
+Create a landscape 3:2 contact sheet of FOUR different editorial photo collage illustrations, in a precise flush 2 by 2 grid of exactly equally sized rectangular images. Grid split at exactly 50% horizontally and vertically. No gutters or gaps. Each separate panel must fill its quadrant with a single bold flat full bleed solid bright background color. NO TEXT anywhere. All four are coordinated graphic assets for a contemporary Hong Kong independent magazine. Black-and-white cutout photographs, very detailed, stunning high contrast photocopier halftone grain, tactile screen printed ink. Isolated subjects large and centered. Retro zine graphic design with fun original hand drawn marker doodle accents. No typography, no frames, no numbers.
+TOP LEFT: Pastel sky blue background. Big black and white cutout photo of a typical Hong Kong city double decker bus in angled dynamic three-quarter front view with modern office buildings behind at Hong Kong Science Park and a white torn paper road. Tiny black marker motion lines on blue.
+TOP RIGHT: bright golden yellow background. A black and white cutout photograph close up of a friendly striped tabby cat in the center poking its head out of a messy pile of folded used jeans and shirts, looking curiously right at camera. Three tiny white hand drawn emphasis marks around the cat.
+BOTTOM LEFT: warm coral vermilion red background. A high contrast black-and-white industrial robotic arm with gripper reaching diagonally from bottom left towards a realistic human hand reaching in from right, index finger just about touching the robot fingertip, white hand drawn spark accent between fingertips.
+BOTTOM RIGHT: pastel spring green mint background. Black and white cutout photo of a cyclist in casual clothing on a bicycle, side profile, on Pak Shek Kok waterfront promenade, dramatic layers of mountains, Tolo harbour, a streetlight and tiny flying birds.
+Make sure each subject is fully contained in its own frame. 2 rows, 2 columns.
+```

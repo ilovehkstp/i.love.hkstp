@@ -1,30 +1,30 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import Link from "next/link";
+import { Header, Logo } from "./header";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
 export const metadata: Metadata = {
-  title: "I LOVE HKSTP｜香港創科社區故事",
-  description:
-    "獨立社區媒體，用故事、活動與資訊分享 HKSTP 園區及創科社群動向。",
+  title: {
+    default: "I Love HKSTP｜香港科學園獨立社區",
+    template: "%s｜I Love HKSTP",
+  },
+  description: "香港科學園的獨立社區平台，分享園區生活、創科新聞和社區故事。",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="zh-HK"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col">{children}</body>
+    <html lang="zh-HK">
+      <body>
+        <Header />
+        {children}
+        <footer>
+          <div className="wrap footer-inner">
+            <Logo />
+            <p>本站為獨立社區項目，並非香港科技園公司官方網站，亦未獲其贊助或授權代表。</p>
+            <Link href="/#about">關於我們</Link>
+          </div>
+        </footer>
+      </body>
     </html>
   );
 }

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 665 153" fill="#111">
+  <title>I Love HKSTP</title>
+  <defs>
+    <filter id="brush" x="-10%" y="-15%" width="120%" height="130%">
+      <feTurbulence type="fractalNoise" baseFrequency=".23 .38" numOctaves="3" result="ink"/>
+      <feDisplacementMap in="SourceGraphic" in2="ink" scale="5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+  <path d="M0 19H40V143H0Z"/>
+  <g fill="#fc3029" filter="url(#brush)">
+    <path d="M132 151C125 137 57 104 52 59Q48 19 81 14Q106 10 124 44Q143 3 170 4C209 6 205 54 188 79Q170 109 132 151Z"/>
+    <path d="M126 148Q140 112 183 66Q177 87 126 148M120 57Q144 -12 179 7Q150 6 120 57M51 52Q55 10 90 11Q52 11 51 52"/>
+    <path d="M68 59Q61 22 94 31Q68 30 68 59M143 46Q158 14 179 21Q160 19 143 46M133 137L177 85L140 124Z" fill="#fff"/>
+  </g>
+  <path d="M209 19H245V64H264V19H300V143H264V95H245V143H209Z
+  M307 19H342V69L365 19H402L373 75L404 143H365L347 99L342 109V143H307Z"/>
+  <path transform="translate(4 0)" d="
+  M485 59H452V54Q452 43 443 43Q435 43 435 51C435 68 487 63 487 106Q487 145 443 145Q399 145 399 104V100H434V108Q434 119 444 119Q452 119 452 110C452 91 400 96 400 54Q400 17 444 17Q485 17 485 54Z
+  M488 19H567V50H546V143H510V50H488Z"/>
+  <path fill-rule="evenodd" transform="translate(577 0)" d="M0 19H48Q87 19 87 62Q87 104 49 104H35V143H0ZM35 46V77H41Q53 77 53 61Q53 46 41 46Z"/>
+</svg>

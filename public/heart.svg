@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 124 110" fill="#111">
+  <title>I Love HKSTP</title>
+  <g stroke="#111" stroke-width="4.5">
+    <path fill="#ff3b32" d="M63 24C87-7 125 19 105 58Q95 78 62 99Q19 79 13 46C7 11 40-4 63 24Z"/>
+    <path d="M23 67C-15 96 108 54 118 33Q121 26 108 28" fill="none" stroke-linecap="round"/>
+    <path d="M19 64Q-26 99 74 61" fill="none" stroke-linecap="round"/>
+    <path d="M50 47Q61 60 77 46" fill="none" stroke-linecap="round"/>
+  </g>
+  <ellipse cx="53" cy="36" rx="3.3" ry="6.1"/>
+  <ellipse cx="71" cy="35" rx="3.3" ry="6.1"/>
+  <path d="M95 0Q96 12 106 13Q96 15 95 26Q93 15 84 13Q93 11 95 0" fill="#fff"/>
+</svg>

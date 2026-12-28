@@ -1,190 +1,47 @@
+import Image from "next/image";
 import Link from "next/link";
-
-const stories = [
-	{
-		tag: "社區故事",
-		title: "喵坊：讓舊衣找到新的未來",
-		summary:
-			"從社區參與到循環再造，探索喵坊如何把香港的環保想像變成日常行動。",
-		date: "Community Story",
-	},
-	{
-		tag: "喵坊",
-		title: "回收、再造、重新開始",
-		summary:
-			"一個關於創意、社區與可持續發展的觀點空間，持續整理並分享官方最新消息。",
-		date: "Updates",
-	},
-	{
-		tag: "創科與社會",
-		title: "香港創科，也可以很生活",
-		summary:
-			"走近創新背後的人，了解科技如何回應衣物、環境與社區的真實需要。",
-		date: "Ideas",
-	},
-];
+import { Contribute } from "./header";
+import { Icon } from "./icons";
+import { StoryGrid, Search } from "./library";
+import { stories } from "./stories";
 
 export default function Home() {
-	return (
-		<main>
-			<header className="site-header">
-				<Link className="brand" href="/" aria-label="I LOVE HKSTP 首頁">
-					<span>I LOVE HKSTP</span>
-				</Link>
-				<nav className="main-nav" aria-label="主要導航">
-					<Link href="#about">關於我們</Link>
-					<Link href="#stories">社區故事</Link>
-					<Link className="active-nav" href="/news">
-						新聞
-					</Link>
-					<Link href="#join">參與我們</Link>
-				</nav>
-				<Link className="header-cta" href="#join">
-					加入社群 <span>↗</span>
-				</Link>
-			</header>
-
-			<section className="hero">
-				<div className="hero-copy">
-					<p className="eyebrow">
-						<span />
-						獨立社區媒體 · Independent Community
-					</p>
-					<h1>
-						我們相信
-						<br />
-						<em>香港可以更有創意。</em>
-					</h1>
-					<p className="hero-description">
-						用故事、活動與資訊，把 HKSTP 園區裡的創新帶進每個人的生活。
-						態度可以熱情，觀點要清晰。
-					</p>
-					<div className="hero-actions">
-						<Link
-							className="primary-button"
-							href="#stories"
-						>
-							探索社區故事 <span>→</span>
-						</Link>
-						<Link
-							className="text-button"
-							href="/news"
-						>
-							瀏覽新聞 <span>↗</span>
-						</Link>
-					</div>
-				</div>
-
-				<div
-					className="hero-art"
-					aria-label="香港創科社區插圖"
-				>
-					<div className="sun" />
-					<div className="building building-a">
-						<span>創</span>
-					</div>
-					<div className="building building-b">
-						<span>科</span>
-					</div>
-					<div className="building building-c">
-						<span>社</span>
-					</div>
-					<div className="building building-d">
-						<span>區</span>
-					</div>
-					<div className="orbit orbit-one" />
-					<div className="orbit orbit-two" />
-					<div className="heart-sticker">
-						LOVE
-						<br />
-						HKSTP
-					</div>
-					<div className="art-caption">
-						ONE PARK · MANY POSSIBILITIES
-					</div>
-				</div>
-			</section>
-
-			<section
-				className="ticker"
-				aria-label="重點話題"
-			>
-				<div>
-					<span>01</span> 社區故事
-				</div>
-				<div>
-					<span>02</span> 創科新知
-				</div>
-				<div>
-					<span>03</span> 活動情報
-				</div>
-				<Link href="/news">
-					<span>04</span> 喵坊新聞 <b>→</b>
-				</Link>
-			</section>
-
-			<section className="stories" id="stories">
-				<div className="section-heading">
-					<div>
-						<p className="eyebrow">
-							<span />LATEST STORIES
-						</p>
-						<h2>最新動向</h2>
-					</div>
-					<Link
-						className="outline-button"
-						href="/news"
-					>
-						查看全部新聞 <span>→</span>
-					</Link>
-				</div>
-
-				<div className="story-grid">
-					{stories.map((story, index) => (
-						<Link
-							className={`story-card story-card-${index + 1}`}
-							href={index === 0 ? "/news/mif" : "/news"}
-							key={story.title}
-						>
-							<div className="card-top">
-								<span>{story.tag}</span>
-								<span>{story.date}</span>
-							</div>
-							<div
-								className="card-visual"
-								aria-hidden="true"
-							>
-								{index === 0 ? (
-									<span className="cat-mark">喵</span>
-								) : index === 1 ? (
-									<span className="loop-mark">∞</span>
-								) : (
-									<span className="spark-mark">✦</span>
-								)}
-							</div>
-							<h3>{story.title}</h3>
-							<p>{story.summary}</p>
-							<span className="card-link">
-								閱讀故事 <b>↗</b>
-							</span>
-						</Link>
-					))}
-				</div>
-			</section>
-
-			<footer id="join">
-				<div>
-					<p className="footer-label">I LOVE HKSTP</p>
-					<h2>
-						一起把創新
-						<br />
-						說得更好。
-					</h2>
-				</div>
-				<p className="disclaimer">
-					本網站為獨立社區項目，並未獲 HKSTP 贊助、附屬或正式代表。
-				</p>
-			</footer>
-		</main>
-	);
+  return (
+    <main>
+      <section className="hero">
+        <div className="wrap hero-inner">
+          <div className="hero-copy">
+            <div className="location"><Icon name="pin" size={17} /> HONG KONG SCIENCE PARK</div>
+            <h1><Image src="/title.svg" alt="I Love HKSTP" width={665} height={153} preload /></h1>
+            <p>香港科學園的故事、觀點與真心話。</p>
+            <Search />
+            <div className="topics">
+              <strong>熱門搜尋</strong>
+              {["喵坊", "交通", "機械人", "白石角"].map((topic) => (
+                <Link key={topic} href={{ pathname: "/news", query: { q: topic } }}>#{topic}</Link>
+              ))}
+            </div>
+          </div>
+          <div className="art">
+            <Image src="/art/park.webp" alt="香港科學園高錕會議中心與白石角山景拼貼" width={1536} height={1024} preload unoptimized />
+            <Image className="sticker" src="/heart.svg" alt="" width={124} height={110} />
+          </div>
+        </div>
+      </section>
+      <section id="stories" className="wrap featured">
+        <div className="section-heading">
+          <h2><span className="spark" aria-hidden="true" />精選故事 <small>FEATURED</small></h2>
+          <Link className="more" href="/news">所有文章 <Icon name="arrow" size={19} /></Link>
+        </div>
+        <StoryGrid items={stories.slice(0, 3)} />
+      </section>
+      <section id="about" className="wrap about">
+        <h2><span className="spark" aria-hidden="true"/>關於我們</h2>
+        <div id="join">
+          <p>I Love HKSTP 是一個獨立社區平台，由每天在香港科學園工作、生活和到訪的人分享故事。從上班搭哪班車，到實驗室裏的新發明，我們想記錄園區裏的大小事。</p>
+          <Contribute />
+        </div>
+      </section>
+    </main>
+  );
 }
