@@ -23,6 +23,14 @@ export function Shell({ children, lang }: { children: React.ReactNode; lang: Lan
   const en = lang === "en";
   return (
     <html lang={en ? "en" : "zh-HK"}>
+      <head>
+        <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-KNWSLX7X" />
+        <script>{`
+          window.dataLayer = window.dataLayer || [];
+          function gtag() { dataLayer.push(arguments); }
+          gtag('js', new Date());
+        `}</script>
+      </head>
       <body>
         <Header lang={lang} />
         {children}
