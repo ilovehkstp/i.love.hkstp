@@ -92,7 +92,7 @@ export async function POST(request: Request) {
       }
       const ip = request.headers.get("cf-connecting-ip") || "local";
       await limit(db, env.TURNSTILE_SECRET + ":submit:" + ip, 5);
-    } else if (viewer.member && ["comment","report","vote","bookmark","ballot"].includes(input.action)) {
+    } else if (viewer.member && ["comment","report","vote","bookmark","ballot","follow","readAlerts"].includes(input.action)) {
       await limit(db, input.action + ":" + viewer.member, input.action === "report" ? 10 : 120);
     }
     return respond(await community(db, viewer, input, articles));

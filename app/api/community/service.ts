@@ -162,6 +162,29 @@ export async function community(db: D1Database, viewer: Viewer, input: Input, ar
     return { admin, saved: saved.map((row) => row.slug) };
   }
 
+  if (action === "alerts" || action === "readAlerts") {
+    if (!member) throw new CommunityError(401);
+    if (action === "readAlerts") {
+      await sql(`INSERT INTO inbox(member,last_read) SELECT ?, MIN(?, COALESCE(MAX(id),0)) FROM comments WHERE 1
+        ON CONFLICT(member) DO UPDATE SET last_read=MAX(last_read,excluded.last_read)`, member, id(input.through)).run();
+    }
+    // Derive notifications from current visibility. Hiding a comment or story
+    // immediately removes its preview without copying private content.
+    return rows(sql(`WITH activity AS (
+      SELECT child.id FROM comments parent JOIN comments child ON child.parent=parent.id
+        WHERE parent.member=? AND parent.removed=0
+      UNION
+      SELECT c.id FROM follows f JOIN comments c ON c.thread=f.thread AND c.id>f.since
+        WHERE f.member=?
+    )
+    SELECT c.id,c.created,c.thread,p.title,substr(c.body,1,160) preview,
+      c.id>COALESCE((SELECT last_read FROM inbox WHERE member=?),0) unread
+    FROM activity a JOIN comments c ON c.id=a.id
+    LEFT JOIN posts p ON p.id=c.thread AND p.status='published'
+    WHERE c.removed=0 AND c.member!=? AND (p.id IS NOT NULL OR c.thread IN (SELECT value FROM json_each(?)))
+    ORDER BY c.id DESC LIMIT 50`, member,member,member,member,JSON.stringify(articles)));
+  }
+
   const thread = field(input.thread, 100);
   const post = articles.includes(thread) ? null : await sql(
     `SELECT ${columns} FROM posts WHERE status='published' AND CAST(id AS TEXT)=? AND id=?`, thread, thread
@@ -177,10 +200,18 @@ export async function community(db: D1Database, viewer: Viewer, input: Input, ar
     const counts = post?.poll ? await rows(sql(
       "SELECT choice,COUNT(*) total,MAX(member=?) mine FROM ballots WHERE post=? GROUP BY choice", member, post.id
     )) : [];
-    return { post, ...votes.results[0], comments: comments.results, counts };
+    const following = member && await sql("SELECT 1 FROM follows WHERE member=? AND thread=?", member, thread).first();
+    return { post, ...votes.results[0], comments: comments.results, counts, following: Boolean(following) };
   }
   if (!member) throw new CommunityError(401);
   switch (action) {
+    case "follow": {
+      if (typeof input.following !== "boolean") throw new CommunityError();
+      await sql(input.following
+        ? "INSERT OR IGNORE INTO follows SELECT ?,?,COALESCE(MAX(id),0) FROM comments"
+        : "DELETE FROM follows WHERE member=? AND thread=?", member, thread).run();
+      break;
+    }
     case "ballot": {
       const choice = id(input.choice);
       if (!post?.poll || choice > JSON.parse(String(post.poll)).length) throw new CommunityError();

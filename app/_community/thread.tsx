@@ -10,7 +10,7 @@ type Comment = {
   id: number; parent: number | null; byline: string; body: string;
   removed: number; mine: number; created: number;
 };
-type Discussion = { counts: {choice:number; total:number; mine:number}[]; post: Story | null; score: number; mine: number; comments: Comment[] };
+type Discussion = { following: boolean; counts: {choice:number; total:number; mine:number}[]; post: Story | null; score: number; mine: number; comments: Comment[] };
 
 export function Thread({ lang, thread, reader = false }: { lang: Language; thread: string; reader?: boolean }) {
   const en = lang === "en";
@@ -23,11 +23,14 @@ export function Thread({ lang, thread, reader = false }: { lang: Language; threa
   const [reply, setReply] = useState<number>();
   const [revision, setRevision] = useState(0);
   const [after, setAfter] = useState(0);
+  const [fromStart, setFromStart] = useState(false);
 
   useEffect(() => {
     if (!enabled) return;
     let active = true;
-    call<Discussion>({ action: "thread", thread, after }).then(data => {
+    const target = Number(location.hash.match(/^#comment-(\d+)$/)?.[1]);
+    const start = !fromStart && Number.isSafeInteger(target) && target > 1 ? target - 1 : 0;
+    call<Discussion>({ action: "thread", thread, after: after || start }).then(data => {
       if (!active) return;
       setMore(data.comments.length > 50);
       setDiscussion(old => ({
@@ -39,7 +42,13 @@ export function Thread({ lang, thread, reader = false }: { lang: Language; threa
       if (active) { setDiscussion(undefined); setError(failure(err, en)); }
     });
     return () => { active = false; };
-  }, [call, thread, en, after, revision]);
+  }, [call, thread, en, after, revision, fromStart]);
+
+  useEffect(() => {
+    if (!discussion || after || fromStart) return;
+    const target = location.hash.match(/^#comment-(\d+)$/);
+    if (target) document.getElementById("comment-" + target[1])?.scrollIntoView();
+  }, [discussion, after, fromStart]);
 
   async function mutate(input: Record<string, unknown>) {
     setBusy(true);
@@ -97,12 +106,21 @@ export function Thread({ lang, thread, reader = false }: { lang: Language; threa
         {value > 0 ? (en ? "↑ Upvote" : "↑ 支持") : (en ? "↓ Downvote" : "↓ 反對")}
       </button>)}
       <strong aria-live="polite">{en ? "Score" : "分數"} {score}</strong>
+      {member && <button disabled={busy} aria-pressed={discussion.following}
+        onClick={() => mutate({action:"follow", following: !discussion.following})}>
+        {discussion.following ? (en ? "Unfollow" : "取消追蹤") : (en ? "Follow" : "追蹤")}
+      </button>}
+      {member && <Link href={localPath(lang, "/alerts")}>{en ? "Alerts" : "通知"}</Link>}
       {post && member && <button onClick={() => report()} disabled={busy}>{en ? "Report" : "舉報"}</button>}
     </div>
     <h2>{en ? "Discussion" : "討論"}</h2>
     {!member && <div className="tools"><Login lang={lang} />{key ? (en ? "Sign in to vote, comment or report." : "登入即可投票、留言或舉報。") : (en ? "Choose Member in the local preview to participate." : "選擇本機測試的會員身份即可參與。")}</div>}
     {error && <p role="alert">{error}</p>}
     {notice && <p role="status">{notice}</p>}
+    {!fromStart && location.hash.startsWith("#comment-") &&
+      <button className="text-action" onClick={() => { setFromStart(true); setAfter(0); }}>
+        {en ? "Read from the beginning" : "由首則留言開始閱讀"}
+      </button>}
     {!comments.length && <p>{en ? "No comments yet." : "暫無留言。"}</p>}
     {comments.map(c => <div key={c.id} id={"comment-" + c.id} className={"comment" + (c.parent ? " reply" : "")}>
       <small>#{c.id} · {c.removed ? "—" : c.byline || (en ? "Member" : "會員")} · {new Date(c.created*1000).toLocaleString(en ? "en-GB" : "zh-HK")}</small>

@@ -49,6 +49,7 @@ export function Feed({ lang, filter }: { lang: Language; filter?: Filter }) {
 
 export function Forum({ lang, params }: { lang: Language; params: Record<string,string | string[] | undefined> }) {
   const en = lang === "en";
+  const { member } = useCommunity();
   const url = localPath(lang, "/community");
   const filter: Filter = {
     category: typeof params.category === "string" && Object.hasOwn(categories,params.category) ? params.category : "",
@@ -63,6 +64,7 @@ export function Forum({ lang, params }: { lang: Language; params: Record<string,
       <h1>{en ? "Discussions" : "園區討論"}</h1>
       <Link className="contribute" href={localPath(lang,"/submit")}>{en ? "Start a topic" : "發起討論"}</Link>
     </div>
+    {member && <Link className="more inbox-link" href={localPath(lang, "/alerts")}>{en ? "My alerts" : "我的通知"} →</Link>}
     <form key={state} action={url} className="forum-filters">
       <input name="search" defaultValue={filter.search} aria-label={en ? "Search discussions" : "搜尋討論"} maxLength={100}
         placeholder={en ? "Keywords or #tag" : "關鍵字或 #標籤"} />

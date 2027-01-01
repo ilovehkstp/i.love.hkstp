@@ -138,3 +138,28 @@ test("a poll accepts one changeable choice per account only after approval", asy
   await other("ballot",{thread,choice:2});
   assert.deepEqual((await member("thread",{thread})).counts,[{choice:2,total:2,mine:1}]);
 });
+
+test("alerts respect subscriptions, account boundaries, removal and read state", async t => {
+  const {guest,member,other,admin} = fixture(t);
+  const {receipt} = await guest("submit",story);
+  await admin("moderate",{decision:"published",id:1});
+  const thread = "1";
+  const comment = {thread,byline:"",body:"Lunch?"};
+  await member("comment",comment);
+  await other("comment",comment);
+  await member("follow",{thread,following:true});
+  await other("comment",{...comment,parent:1});
+  await other("comment",comment);
+  await assert.rejects(guest("alerts"),{status:401});
+  assert.deepEqual((await member("alerts")).map(x=>x.id),[4,3]);
+  assert.deepEqual(await other("alerts"),[]);
+  assert.equal((await member("readAlerts",{through:4}))[0].unread,0);
+  await member("follow",{thread,following:false});
+  assert.deepEqual((await member("alerts")).map(x=>x.id),[3]);
+  await other("deleteComment",{thread,id:3});
+  assert.deepEqual(await member("alerts"),[]);
+  await other("comment",{...comment,parent:1});
+  assert.equal((await member("alerts"))[0].unread,1);
+  await guest("withdraw",{receipt});
+  assert.deepEqual(await member("alerts"),[]);
+});
