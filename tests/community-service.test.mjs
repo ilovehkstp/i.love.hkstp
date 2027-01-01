@@ -163,3 +163,17 @@ test("alerts respect subscriptions, account boundaries, removal and read state",
   await guest("withdraw",{receipt});
   assert.deepEqual(await member("alerts"),[]);
 });
+
+test("only the author can edit a visible comment", async t => {
+  const {member,other,guest} = fixture(t);
+  const thread = "robot";
+  const edit = {thread,id:1,body:"Update"};
+  await member("comment",{thread,byline:"A",body:"Original"});
+  await assert.rejects(other("editComment",edit),{status:404});
+  await member("editComment",edit);
+  const {comments} = await guest("thread",{thread});
+  assert.ok(comments[0].edited);
+  assert.equal(comments[0].body,"Update");
+  await member("deleteComment",{thread,id:1});
+  await assert.rejects(member("editComment",edit),{status:404});
+});

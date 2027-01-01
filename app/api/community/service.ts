@@ -223,7 +223,7 @@ export async function community(db: D1Database, viewer: Viewer, input: Input, ar
   if (action === "thread") {
     const [votes, comments] = await db.batch<Record<string, unknown>>([
       sql("SELECT COALESCE(SUM(value),0) score, COALESCE(MAX(CASE WHEN member=? THEN value END),0) mine FROM votes WHERE thread=?", member, thread),
-      sql(`SELECT id,parent,CASE WHEN removed=0 THEN byline ELSE '' END AS byline,created,removed,CASE WHEN removed=0 THEN body ELSE '' END AS body,
+      sql(`SELECT id,parent,CASE WHEN removed=0 THEN byline ELSE '' END AS byline,created,edited,removed,CASE WHEN removed=0 THEN body ELSE '' END AS body,
         member=? AS mine FROM comments WHERE thread=? AND id>? ORDER BY id LIMIT 51`,
         member, thread, input.after ? id(input.after) : 0),
     ]);
@@ -267,6 +267,13 @@ export async function community(db: D1Database, viewer: Viewer, input: Input, ar
       }
       await sql("INSERT INTO comments(thread,parent,member,byline,body) VALUES(?,?,?,?,?)",
         thread, parent, member, byline, body).run();
+      break;
+    }
+    case "editComment": {
+      const result = await sql(`UPDATE comments SET body=?,edited=unixepoch()
+        WHERE member=? AND thread=? AND id=? AND removed=0`,
+        field(input.body,2000),member,thread,id(input.id)).run();
+      if (!result.meta.changes) throw new CommunityError(404);
       break;
     }
     case "deleteComment":

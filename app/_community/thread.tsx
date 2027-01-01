@@ -9,7 +9,7 @@ import { key } from "./settings";
 
 type Comment = {
   id: number; parent: number | null; byline: string; body: string;
-  removed: number; mine: number; created: number;
+  edited: number | null; removed: number; mine: number; created: number;
 };
 type Discussion = { following: boolean; counts: {choice:number; total:number; mine:number}[]; post: Story | null; score: number; mine: number; comments: Comment[] };
 
@@ -21,6 +21,7 @@ export function Thread({ lang, thread, reader = false }: { lang: Language; threa
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [editing, setEditing] = useState<number>();
   const [reply, setReply] = useState<number>();
   const [revision, setRevision] = useState(0);
   const [after, setAfter] = useState(0);
@@ -126,9 +127,22 @@ export function Thread({ lang, thread, reader = false }: { lang: Language; threa
     {comments.map(c => <div key={c.id} id={"comment-" + c.id} className={"comment" + (c.parent ? " reply" : "")}>
       <small>#{c.id} · {c.removed ? "—" : c.byline || (en ? "Member" : "會員")} · {new Date(c.created*1000).toLocaleString(en ? "en-GB" : "zh-HK")}</small>
       {c.parent && <a className="parent" href={"#comment-" + c.parent}> ↩ #{c.parent}</a>}
-      <p>{c.removed ? (en ? "Comment removed" : "留言已移除") : c.body}</p>
+      {!!c.edited && !c.removed && <small>{en ? " · Edited" : " · 已編輯"}</small>}
+      {editing === c.id && member && !!c.mine && !c.removed ?
+        <form className="composer" onSubmit={async event => {
+          event.preventDefault();
+          const body = new FormData(event.currentTarget).get("body");
+          if (await mutate({action:"editComment",id:c.id,body})) setEditing(undefined);
+        }}>
+          <label>{en ? "Edit comment" : "編輯留言"}<textarea name="body" rows={4} defaultValue={c.body} required maxLength={2000} /></label>
+          <div className="tools">
+            <button disabled={busy}>{en ? "Save changes" : "儲存更改"}</button>
+            <button type="button" onClick={() => setEditing(undefined)}>{en ? "Cancel" : "取消"}</button>
+          </div>
+        </form> : <p>{c.removed ? (en ? "Comment removed" : "留言已移除") : c.body}</p>}
       {member && !c.removed ? <div className="tools">
         <button onClick={() => { setReply(c.id); document.getElementById("comment-body")?.focus(); }}>{en ? "Reply" : "回覆"}</button>
+        {!!c.mine && editing !== c.id && <button onClick={() => setEditing(c.id)}>{en ? "Edit" : "編輯"}</button>}
         {c.mine ? <button disabled={busy} onClick={() => {
           if (confirm(en ? "Remove your comment?" : "移除此留言？")) void mutate({ action: "deleteComment", id: c.id });
         }}>{en ? "Delete" : "刪除"}</button> :
