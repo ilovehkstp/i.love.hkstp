@@ -8,11 +8,11 @@ import { localPath, type Language } from "./locale";
 import type { StoryCard } from "./stories";
 
 export function SavedStories({ items, lang }: { items: StoryCard[]; lang: Language }) {
-  const { member, account, syncFailed } = useCommunity();
+  const { member, account, syncFailed, loading } = useCommunity();
   const ids = useBookmarks();
   const saved = items.filter((story) => ids.includes(story.slug));
   const en = lang === "en";
-  if (member && (syncFailed || !account)) return <p className="result-count" role="status">
+  if (loading || (member && (syncFailed || !account))) return <p className="result-count" role="status">
     {syncFailed ? (en ? "Bookmark sync failed. Reload to retry." : "收藏同步失敗，請重新載入。")
       : (en ? "Loading bookmarks…" : "正在載入收藏…")}
   </p>;

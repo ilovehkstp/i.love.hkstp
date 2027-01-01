@@ -39,6 +39,7 @@ type Account = { saved: string[]; admin: boolean; nickname: string; repliesOnly:
 type Session = {
   call: Call;
   member: boolean;
+  loading?: boolean;
   account?: Account;
   syncFailed?: boolean;
   busy?: boolean;
@@ -50,12 +51,12 @@ const Context = createContext<Session>({ call: request, member: false });
 export const useCommunity = () => useContext(Context);
 
 function ClerkSession({ children }: { children: ReactNode }) {
-  const { userId, getToken } = useAuth();
-  return <SessionProvider userId={userId} getToken={getToken}>{children}</SessionProvider>;
+  const { userId, getToken, isLoaded } = useAuth();
+  return <SessionProvider userId={userId} getToken={getToken} loading={!isLoaded}>{children}</SessionProvider>;
 }
 
-function SessionProvider({ children, userId, getToken }: {
-  children: ReactNode; userId?: string | null; getToken?: () => Promise<string | null>;
+function SessionProvider({ children, userId, getToken, loading }: {
+  children: ReactNode; loading: boolean; userId?: string | null; getToken?: () => Promise<string | null>;
 }) {
   const [data, setData] = useState<{ owner: string; account: Account }>();
   const [busy, setBusy] = useState(false);
@@ -69,7 +70,7 @@ function SessionProvider({ children, userId, getToken }: {
   }, [getToken, userId]);
 
   useEffect(() => {
-    if (!userId) return;
+    if (!userId || loading) return;
     let current = true;
     const sync = () => {
       call<Account>({ action: "account" }).then(account => {
@@ -79,7 +80,7 @@ function SessionProvider({ children, userId, getToken }: {
     sync();
     window.addEventListener("focus", sync);
     return () => { current = false; window.removeEventListener("focus", sync); };
-  }, [call, userId, revision]);
+  }, [call, userId, revision, loading]);
 
   async function update(input: RequestData) {
     if (!userId || busy) return;
@@ -90,7 +91,7 @@ function SessionProvider({ children, userId, getToken }: {
       setData({ owner: userId, account });
     } finally { setBusy(false); }
   }
-  return <Context.Provider value={{ call, member: !!userId, account: data && data.owner === userId ? data.account : undefined,
+  return <Context.Provider value={{ call, loading, member: !!userId, account: data && data.owner === userId ? data.account : undefined,
     save: (slug, saved) => update({action:"bookmark", slug, saved}),
     preferences: (nickname, repliesOnly) => update({action:"preferences", nickname, repliesOnly}),
     refresh: () => setRevision(n => n + 1), busy, syncFailed: !!userId && failedOwner === userId }}>
@@ -122,9 +123,9 @@ export function Byline({ post, en }: { post: Story; en: boolean }) {
 // The local D1 emulator has no Clerk account. A tab can preview one role at a time.
 const noSubscribe = () => () => {};
 function LocalPreview({ children }: { children: ReactNode }) {
-  const role = useSyncExternalStore(noSubscribe, () => sessionStorage.getItem("local-role") || "", () => "");
-  return <SessionProvider userId={role}>
-    <div className="local-preview">Local D1 · 本機測試 <select aria-label="Preview role" value={role} onChange={event => {
+  const role = useSyncExternalStore<string | undefined>(noSubscribe, () => sessionStorage.getItem("local-role") || "", () => undefined);
+  return <SessionProvider userId={role} loading={role === undefined}>
+    <div className="local-preview">Local D1 · 本機測試 <select aria-label="Preview role" value={role ?? ""} onChange={event => {
       sessionStorage.setItem("local-role", event.target.value);
       location.reload();
     }}>

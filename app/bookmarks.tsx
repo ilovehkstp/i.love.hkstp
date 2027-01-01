@@ -26,13 +26,14 @@ function snapshot() {
 
 export function useBookmarks() {
   const saved = useSyncExternalStore(subscribe, snapshot, () => "");
-  const { member, account } = useCommunity();
+  const { member, account, loading } = useCommunity();
+  if (loading) return [];
   if (member) return account?.saved ?? [];
   return saved.split(",").filter(Boolean);
 }
 
 export function Bookmark({ slug, title, lang }: { slug: string; title: string; lang: Language }) {
-  const { member, save, busy, account } = useCommunity();
+  const { member, save, busy, account, loading } = useCommunity();
   const saved = useBookmarks();
   const active = saved.includes(slug);
   const action = lang === "en" ? (active ? "Remove bookmark" : "Bookmark") : active ? "取消收藏" : "收藏文章";
@@ -51,7 +52,7 @@ export function Bookmark({ slug, title, lang }: { slug: string; title: string; l
     }
   }
   return (
-    <button className="icon-button bookmark" onClick={toggle} aria-pressed={active} disabled={busy || (member && !account)}
+    <button className="icon-button bookmark" onClick={toggle} aria-pressed={active} disabled={loading || busy || (member && !account)}
       aria-label={action + " " + title} title={action}>
       <Icon name="bookmark" size={21}/>
     </button>
