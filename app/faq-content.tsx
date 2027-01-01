@@ -13,6 +13,7 @@ export function FAQ({ lang }: { lang: Language }) {
   const en = lang === "en";
   const home = localPath(lang);
   const direct = en ? [
+    ["How do I format my story?", "Select text and use the toolbar, or write Markdown directly. Preview shows headings, lists, links, quotes, tables and code as readers will see them. Upload photos separately. Headlines and comments are plain text."],
     ["When do I need to sign in?", "You can read and submit stories without signing in. Use an email code or Google to comment, vote, report content, follow discussions or sync bookmarks."],
     ["Where is my sign-in code?", "Check the address you entered, then search your inbox and junk mail for I Love HKSTP. In Outlook or Hotmail, check the Other tab too. If you requested another code, enter the newest one in the tab where you requested it."],
     ["Can I include a photo?", "Attach one JPEG, PNG or WebP up to 8 MB and add a description. Only reviewers can see it before publication. Withdrawing the story or declining it during review deletes the photo."],
@@ -21,6 +22,7 @@ export function FAQ({ lang }: { lang: Language }) {
     ["How do I report a problem?", "Sign in and choose Report on a story or comment."],
     ["Where are my bookmarks?", "Signed-in bookmarks sync across devices. Guest bookmarks stay in the original browser and are separate from your account."],
   ] : [
+    ["如何設定文章格式？", "選取文字後使用工具列，或直接輸入 Markdown 語法。按「預覽」可查看小標題、清單、連結、引用、表格和程式碼的刊登效果。相片請另行上載，題目和留言只支援純文字。"],
     ["甚麼時候需要登入？", "閱讀和投稿毋須登入。留言、投票、舉報、追蹤討論或跨裝置同步收藏時，請使用電郵驗證碼或 Google 帳戶登入。"],
     ["收不到登入驗證碼怎麼辦？", "請核對電郵地址，並在收件匣和垃圾郵件搜尋 I Love HKSTP。Outlook 或 Hotmail 用戶亦可查看「其他」分頁。如曾要求重發驗證碼，請在原來的登入分頁輸入最新的驗證碼。"],
     ["投稿可以附上相片嗎？", "可上載一張不超過 8 MB 的 JPEG、PNG 或 WebP 相片，並須填寫相片描述。刊登前只有審核人員可以查看。撤回投稿或審核不通過時，系統會刪除相片。"],
