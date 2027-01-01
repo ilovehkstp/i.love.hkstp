@@ -7,6 +7,7 @@ import { useId, useRef, useState } from "react";
 import { Icon } from "./icons";
 import { localPath, type Language } from "./locale";
 import { Instructions } from "./submission";
+import { Login, enabled } from "./_community/client";
 import { LanguageSwitch } from "./language-switch";
 
 type Props = { lang: Language };
@@ -24,6 +25,9 @@ export function Contribute({ lang }: Props) {
   const en = lang === "en";
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  if (enabled) return <Link className="contribute" href={localPath(lang, "/submit")}>
+    <Icon name="pen" size={19} /> {en ? "Submit" : "我要投稿"}
+  </Link>;
   return (
     <>
       <button className="contribute" onClick={() => dialog.current?.showModal()}>
@@ -67,6 +71,7 @@ export function Header({ lang }: Props) {
           {links.map(([href, label]) => (
             <Link key={href} href={href} aria-current={path === href ? "page" : undefined}>{label}</Link>
           ))}
+          <Login lang={lang} />
         </nav>
         <div className="actions">
           <LanguageSwitch lang={lang} />

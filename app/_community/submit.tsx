@@ -1,0 +1,121 @@
+"use client";
+
+import Link from "next/link";
+import Script from "next/script";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { localPath, type Language } from "../locale";
+import { Instructions } from "../submission";
+import { accepting, categories, failure, local, useCommunity } from "./client";
+
+declare global {
+  interface Window {
+    turnstile?: {
+      render: (node: HTMLElement, options: Record<string, unknown>) => string;
+      remove: (id: string) => void;
+    };
+  }
+}
+
+function Challenge({ en }: { en: boolean }) {
+  const container = useRef<HTMLDivElement>(null);
+  const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!loaded || !container.current || !window.turnstile) return;
+    const api = window.turnstile;
+    const id = api.render(container.current, {
+      sitekey: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY, action: "submit",
+      language: en ? "en" : "zh-tw", size: "flexible",
+    });
+    return () => api.remove(id);
+  }, [loaded, en]);
+  return <>
+    <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
+      onReady={() => setLoaded(true)} onError={() => setFailed(true)} />
+    <div ref={container} />
+    {failed && <p role="alert">{en ? "Reload to start verification." : "請重新載入以進行驗證。"}</p>}
+  </>;
+}
+
+const statuses = {
+  pending: ["等候審核", "Pending review"], published: ["已刊登", "Published"],
+  rejected: ["不獲刊登", "Declined"], withdrawn: ["已撤回", "Withdrawn"],
+};
+type Receipt = { title: string; status: keyof typeof statuses; id: number };
+
+export function Submit({ lang }: { lang: Language }) {
+  const en = lang === "en";
+  const { call } = useCommunity();
+  const [receipt, setReceipt] = useState("");
+  const [post, setPost] = useState<Receipt>();
+  const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [preview, setPreview] = useState(false);
+  const [title, setTitle] = useState("");
+  const [body, setBody] = useState("");
+  const [attempt, setAttempt] = useState(0);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    setBusy(true);
+    setError("");
+    try {
+      const result = await call<{receipt: string}>({
+        action: "submit", title, body, category: data.get("category"), byline: data.get("byline"),
+        challenge: data.get("cf-turnstile-response"),
+      });
+      setReceipt(result.receipt);
+      setPost(undefined);
+      setSent(true);
+      window.scrollTo(0, 0);
+    } catch (err) {
+      setAttempt(n => n + 1);
+      setError(failure(err, en));
+    } finally { setBusy(false); }
+  }
+  async function manage(action: "status" | "withdraw") {
+    if (action === "withdraw" && !confirm(en ? "Permanently withdraw this story?" : "確定永久撤回這篇投稿？")) return;
+    setBusy(true);
+    setError("");
+    try { setPost(await call<Receipt>({ action, receipt })); }
+    catch (err) { setError(failure(err, en)); }
+    finally { setBusy(false); }
+  }
+
+  return <main className="wrap forum">
+    <Link className="more" href={localPath(lang) + "#community"}>← {en ? "Community posts" : "讀者投稿"}</Link>
+    <h1>{en ? "Share your story" : "分享你的園區故事"}</h1>
+    {sent ? <p className="notice" role="status">{en ? "Submitted for review. Copy your private receipt below. Anyone with it can check or withdraw this story." :
+      "投稿已送交審核。請複製並保管以下私人收據，持有人可查詢或撤回文章。"}</p>
+      : accepting ? <form className="composer" onSubmit={submit}>
+        <p>{en ? "No account needed. An editor will review your story before publication. Leave out personal and confidential details." :
+          "毋須帳戶，投稿經審核後才會刊登。請勿披露個人私隱或機密資料。"}</p>
+        <label>{en ? "Headline" : "題目"}<input required maxLength={120} value={title} onChange={e => setTitle(e.target.value)} /></label>
+        <label>{en ? "Category" : "分類"}<select name="category">{Object.entries(categories).map(([value, labels]) =>
+          <option value={value} key={value}>{labels[en ? 1 : 0]}</option>)}</select></label>
+        <label>{en ? "Public nickname (leave blank for anonymous)" : "公開暱稱（留空匿名）"}<input name="byline" maxLength={40} autoComplete="off" /></label>
+        <label>{en ? "Your story" : "內文"}<textarea required rows={9} maxLength={8000} value={body} onChange={e => setBody(e.target.value)} /></label>
+        <button className="text-action" type="button" aria-expanded={preview} onClick={() => setPreview(!preview)}>
+          {preview ? (en ? "Hide preview" : "收起預覽") : (en ? "Preview" : "預覽")}</button>
+        {preview && <article className="reader-post"><h2>{title}</h2><p>{body}</p></article>}
+        {!local && <Challenge en={en} key={attempt} />}
+        <button className="contribute" disabled={busy}>{en ? "Send for review" : "送交審核"}</button>
+      </form> : <Instructions lang={lang} />}
+    {error && <p role="alert">{error}</p>}
+    <section className="manage">
+      <h2>{en ? "Manage a submission" : "管理投稿"}</h2>
+      <form className="composer" onSubmit={e => { e.preventDefault(); void manage("status"); }}>
+        <label>{en ? "Private receipt" : "私人收據"}<input required autoComplete="off" spellCheck={false}
+          readOnly={sent || busy} value={receipt} onFocus={e => e.target.select()} onChange={e => { setReceipt(e.target.value); setPost(undefined); }} /></label>
+        <button className="text-action" disabled={busy}>{en ? "Check status" : "查詢狀態"}</button>
+      </form>
+      {post && <div className="tools" role="status">
+        <strong>{post.title} · {statuses[post.status][en ? 1 : 0]}</strong>
+        {post.status === "published" && <Link href={localPath(lang, "/community/" + post.id)}>{en ? "Read" : "閱讀"}</Link>}
+        {post.status !== "withdrawn" && <button disabled={busy} onClick={() => manage("withdraw")}>{en ? "Withdraw" : "撤回"}</button>}
+      </div>}
+    </section>
+  </main>;
+}

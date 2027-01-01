@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { alternates, issuesUrl, localPath, type Language } from "./locale";
+import { accepting } from "./_community/settings";
 import { Instructions } from "./submission";
 
 export function faqMetadata(lang: Language) {
@@ -12,6 +13,17 @@ export function faqMetadata(lang: Language) {
 export function FAQ({ lang }: { lang: Language }) {
   const en = lang === "en";
   const home = localPath(lang);
+  const direct = en ? [
+    ["Where will my story appear?", "Editors review stories before they appear in Community posts. Leave the nickname blank for an anonymous byline. Do not include sensitive information. Technical checks still apply to anonymous submissions."],
+    ["How do I withdraw a submission?", "Keep the private receipt shown after submission. Paste it into Manage a submission on the Submit page to check its status or withdraw it. To correct a story, withdraw it and submit a new version."],
+    ["How do I report a problem?", "Sign in and choose Report on a story or comment. For older GitHub submissions, report the original issue on GitHub."],
+    ["Where are my bookmarks?", "Signed-in bookmarks sync across devices. Guest bookmarks stay in the original browser and are separate from your account."],
+  ] : [
+    ["投稿後在哪裏看到文章？", "投稿經審核後會在「讀者投稿」刊登。暱稱留空即匿名刊登，請勿提供敏感資料。匿名投稿仍須通過防濫用檢查。"],
+    ["如何撤回投稿？", "請保管投稿後顯示的私人收據。在投稿頁的「管理投稿」貼上收據，即可查詢狀態或撤回。如需修改，請先撤回再重新投稿。"],
+    ["如何舉報不當內容？", "登入後按文章或留言下方的「舉報」。如屬舊有 GitHub 投稿，請在 GitHub 舉報原帖。"],
+    ["收藏儲存在哪裏？", "登入後的收藏會跨裝置同步。訪客的收藏只保留在原來的瀏覽器，與帳戶分開。"],
+  ];
   const questions = en ? [
     ["Where will my story appear?", "The homepage shows up to 12 recent submissions. Your browser loads them directly from GitHub. Allow a few minutes and refresh. If yours is missing, check that your issue is open and includes [投稿] at the start of the title, a headline and a description. Older posts stay on GitHub."],
     ["Can I write in Chinese or English?", "Yes. We show posts as submitted in either language. Readers can switch the site language in the header."],
@@ -32,13 +44,17 @@ export function FAQ({ lang }: { lang: Language }) {
       <h1>{en ? "Frequently asked questions" : "常見問題"}</h1>
       <section id="submit">
         <h2>{en ? "How do I submit a story?" : "如何投稿？"}</h2>
-        <Instructions lang={lang} />
+        {accepting ? <>
+          <p className="notice">{en ? "Write in English or Chinese. No account is required. Keep your receipt to manage the story after review." :
+            "可用中文或英文投稿，毋須帳戶。請保管收據以便審核後管理投稿。"}</p>
+          <Link className="contribute" href={localPath(lang, "/submit")}>{en ? "Submit or manage a story" : "投稿或管理文章"}</Link>
+        </> : <Instructions lang={lang} />}
         <div className="guide-links">
           <Link href={home + "#community"}>{en ? "Community posts" : "讀者投稿"}</Link>
           <a href={issuesUrl} target="_blank" rel="noopener noreferrer">{en ? "Manage posts on GitHub ↗" : "在 GitHub 管理投稿 ↗"}</a>
         </div>
       </section>
-      {questions.map(([question, answer]) => (
+      {(accepting ? [...direct, ...questions.slice(-2)] : questions).map(([question, answer]) => (
         <details key={question}>
           <summary>{question}</summary>
           <p>{answer}</p>
