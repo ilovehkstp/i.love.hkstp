@@ -1,0 +1,104 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+import { community, limit } from "../app/api/community/service.ts";
+
+// Exercise the migration and actual SQL without credentials or a remote database.
+function fixture(t) {
+  const sqlite = new DatabaseSync(":memory:");
+  t.after(() => sqlite.close());
+  sqlite.exec(readFileSync(new URL("../migrations/0001_community.sql", import.meta.url), "utf8"));
+  const db = {
+    prepare(text) {
+      const stmt = sqlite.prepare(text);
+      return { bind: (...params) => ({
+        first: () => stmt.get(...params),
+        all: () => ({ results: stmt.all(...params).map(row => ({ ...row })) }),
+        run: () => ({ meta: stmt.run(...params) }),
+      }) };
+    },
+    batch(statements) {
+      return statements.map(stmt => {
+        const result = stmt.all();
+        return { ...result, meta: sqlite.prepare("SELECT changes() AS changes").get() };
+      });
+    },
+  };
+  const as = (member = null) => (action, data = {}) =>
+    community(db, { member, admin: member === "moderator" }, { action, ...data }, ["transport", "robot"]);
+  return { db, sqlite, guest: as(), member: as("user1"), other: as("user2"), admin: as("moderator") };
+}
+const story = { title: "Park", body: "My story", byline: "", category: "life" };
+
+test("only admins can publish, private receipts allow withdrawal and cannot be recovered publicly", async t => {
+  const { guest, member, admin, sqlite } = fixture(t);
+  await assert.rejects(guest("submit", { ...story, body: "   " }), {status:400});
+  const {receipt} = await guest("submit", story);
+  assert.notEqual(sqlite.prepare("SELECT receipt FROM posts").get().receipt, receipt);
+  assert.equal((await guest("status", {receipt})).status, "pending");
+  await assert.rejects(guest("withdraw", {receipt:"incorrect"}), {status:404});
+  assert.deepEqual(await guest("feed"), []);
+  await assert.rejects(member("thread", {thread:"1"}), {status:404});
+  await assert.rejects(guest("queue", {status:"pending"}), {status:403});
+  const approve = {id:1, decision:"published"};
+  await assert.rejects(member("moderate", approve), {status:403});
+  await admin("moderate", approve);
+  assert.equal((await guest("feed"))[0].title, story.title);
+  const post = (await guest("thread", {thread:"1"})).post;
+  assert.equal(post.byline, "");
+  assert.equal("receipt" in post, false);
+  assert.equal((await guest("withdraw", {receipt})).status, "withdrawn");
+  await assert.rejects(admin("moderate", approve), {status:409});
+  assert.equal(sqlite.prepare("SELECT COUNT(*) AS n FROM moderation_log").get().n, 1);
+  assert.deepEqual(await guest("feed"), []);
+});
+
+test("one vote per member, separate accounts and validated bookmarks", async t => {
+  const { guest, member, other } = fixture(t);
+  const thread = "transport";
+  for (const action of ["comment", "vote", "report", "account", "bookmark"]) {
+    await assert.rejects(guest(action,{thread}), {status:401});
+  }
+  for (const value of [1,1,-1]) await member("vote", {thread,value});
+  assert.equal((await member("thread",{thread})).mine, -1);
+  await other("vote",{thread,value:1});
+  assert.equal((await guest("thread",{thread})).score, 0);
+  await member("vote",{thread,value:0});
+  assert.equal((await guest("thread",{thread})).score, 1);
+  await assert.rejects(member("vote",{thread,value:5}),{status:400});
+  await assert.rejects(member("bookmark",{slug:"missing",saved:true}),{status:400});
+  await member("bookmark",{slug:thread,saved:true});
+  assert.deepEqual((await member("account")).saved,[thread]);
+  assert.deepEqual((await other("account")).saved,[]);
+  await member("bookmark",{slug:thread,saved:false});
+  assert.deepEqual((await member("account")).saved,[]);
+});
+
+test("reply and report targets must belong to the visible thread", async t => {
+  const { guest, member, other, admin } = fixture(t);
+  const thread = "robot";
+  const comment = {thread,body:"Hello",byline:"A"};
+  await member("comment",comment);
+  await assert.rejects(member("comment",{...comment,thread:"transport",parent:1}),{status:400});
+  await other("comment",{...comment,body:"Hi!",parent:1});
+  await other("deleteComment",{thread,id:1});
+  const comments = (await guest("thread",{thread})).comments;
+  assert.equal(comments[0].body, "Hello");
+  assert.equal("member" in comments[0], false);
+  assert.equal(comments[1].parent, 1);
+  await assert.rejects(other("report",{thread:"transport",comment:1,reason:"spam"}),{status:400});
+  await other("report",{thread,comment:1,reason:"spam"});
+  const reports = await admin("queue",{status:"reports"});
+  assert.equal(reports[0].reason,"spam");
+  await admin("moderate",{decision:"remove",id:reports[0].id});
+  assert.equal((await guest("thread",{thread})).comments[0].body,"");
+  assert.deepEqual(await admin("queue",{status:"reports"}),[]);
+});
+
+test("rate limits are isolated by bucket", async t => {
+  const {db} = fixture(t);
+  await limit(db,"first",1);
+  await assert.rejects(limit(db,"first",1),{status:429});
+  await limit(db,"second",1);
+});

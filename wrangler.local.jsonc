@@ -1,0 +1,8 @@
+{
+  "vars": { "LOCAL_EMULATOR": "1" },
+  "name": "i-love-hkstp-local",
+  "compatibility_date": "2026-12-17",
+  "d1_databases": [
+    { "binding": "COMMUNITY_DB", "database_name": "hkstp-community-local", "database_id": "local" }
+  ]
+}

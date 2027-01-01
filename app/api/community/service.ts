@@ -1,0 +1,174 @@
+import type { D1Database, D1PreparedStatement } from "@cloudflare/workers-types";
+
+export type Viewer = { member: string | null; admin: boolean };
+type Input = Record<string, unknown>;
+
+export class CommunityError extends Error {
+  status: number;
+  constructor(status = 400) {
+    super("Community request failed");
+    this.status = status;
+  }
+}
+
+function field(value: unknown, max: number, optional = false) {
+  if (typeof value !== "string" || value.length > max || (!optional && !value.trim())) {
+    throw new CommunityError();
+  }
+  return value.trim();
+}
+
+function id(value: unknown) {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 1) throw new CommunityError();
+  return value;
+}
+
+export async function digest(value: string) {
+  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(bytes), (n) => n.toString(16).padStart(2, "0")).join("");
+}
+
+// A fixed hourly window, shared across instances. Never persist a guest's raw address.
+export async function limit(db: D1Database, key: string, max: number) {
+  const hour = Math.floor(Date.now() / 3600000);
+  const bucket = await digest(hour + ":" + key);
+  const row = await db.prepare(`INSERT INTO rate_limits VALUES (?, ?, 1)
+    ON CONFLICT(bucket) DO UPDATE SET hits=hits+1 WHERE hits < ? RETURNING hits`)
+    .bind(bucket, hour + 1, max).first();
+  if (!row) throw new CommunityError(429);
+  if (row.hits === 1) await db.prepare("DELETE FROM rate_limits WHERE expires <= ?").bind(hour).run();
+}
+
+const columns = "id, title, body, byline, category, created";
+export async function community(db: D1Database, viewer: Viewer, input: Input, articles: string[]) {
+  const { action } = input;
+  const { member, admin } = viewer;
+  const sql = (query: string, ...args: unknown[]) => db.prepare(query).bind(...args);
+  const rows = async (stmt: D1PreparedStatement) => (await stmt.all()).results;
+
+  if (action === "feed") {
+    return rows(sql(`SELECT id,title,byline,category,created FROM posts
+      WHERE status='published' AND id < ? ORDER BY id DESC LIMIT 13`, id(input.before ?? Number.MAX_SAFE_INTEGER)));
+  }
+  if (action === "submit") {
+    const title = field(input.title, 120);
+    const body = field(input.body, 8000);
+    const byline = field(input.byline, 40, true);
+    const category = field(input.category, 20);
+    if (!["community", "life", "technology"].includes(category)) throw new CommunityError();
+    const receipt = crypto.randomUUID();
+    await sql("INSERT INTO posts(title,body,byline,category,receipt) VALUES(?,?,?,?,?)",
+      title, body, byline, category, await digest(receipt)).run();
+    return { receipt };
+  }
+  if (action === "status" || action === "withdraw") {
+    const receipt = await digest(field(input.receipt, 64));
+    if (action === "withdraw") {
+      await sql("UPDATE posts SET status='withdrawn' WHERE receipt=?", receipt).run();
+    }
+    const post = await sql("SELECT id,title,status FROM posts WHERE receipt=?", receipt).first();
+    if (!post) throw new CommunityError(404);
+    return post;
+  }
+  if (action === "queue" || action === "moderate") {
+    if (!admin || !member) throw new CommunityError(403);
+    if (action === "queue") {
+      const before = id(input.before ?? Number.MAX_SAFE_INTEGER);
+      if (input.status === "reports") {
+        return rows(sql(`SELECT r.id,r.thread,r.comment,r.reason,r.created,p.title,
+            COALESCE(c.body,p.body) AS body FROM reports r
+          LEFT JOIN posts p ON CAST(r.thread AS INTEGER)=p.id
+          LEFT JOIN comments c ON r.comment=c.id
+          WHERE r.resolved=0 AND r.id < ? ORDER BY r.id DESC LIMIT 21`, before));
+      }
+      const status = field(input.status, 20);
+      if (!["pending","published","rejected"].includes(status)) throw new CommunityError();
+      return rows(sql(`SELECT ${columns} FROM posts WHERE status=? AND id < ? ORDER BY id DESC LIMIT 21`, status, before));
+    }
+    const target = id(input.id);
+    const decision = field(input.decision, 20);
+    const statements = [];
+    if (decision === "published" || decision === "rejected") {
+      statements.push(sql("UPDATE posts SET status=? WHERE id=? AND status != 'withdrawn'", decision, target));
+    } else if (decision === "dismiss" || decision === "remove") {
+      if (decision === "remove") {
+        statements.push(
+          sql("UPDATE comments SET removed=1 WHERE id=(SELECT comment FROM reports WHERE id=? AND resolved=0)", target),
+          sql(`UPDATE posts SET status='rejected' WHERE status='published' AND id=(
+            SELECT thread FROM reports WHERE id=? AND resolved=0 AND comment IS NULL)`, target)
+        );
+      }
+      statements.push(sql("UPDATE reports SET resolved=1 WHERE id=? AND resolved=0", target));
+    } else {
+      throw new CommunityError();
+    }
+    statements.push(sql(`INSERT INTO moderation_log(moderator,action,target)
+      SELECT ?,?,? WHERE changes() > 0`, member, decision, target));
+    const result = await db.batch(statements);
+    if (!result.at(-2)?.meta.changes) throw new CommunityError(409);
+    return { ok: true };
+  }
+  if (action === "account" || action === "bookmark") {
+    if (!member) throw new CommunityError(401);
+    if (action === "bookmark") {
+      const slug = field(input.slug, 100);
+      if (!articles.includes(slug) || typeof input.saved !== "boolean") throw new CommunityError();
+      await sql(input.saved ? "INSERT OR IGNORE INTO bookmarks VALUES (?,?)" :
+        "DELETE FROM bookmarks WHERE member=? AND slug=?", member, slug).run();
+    }
+    const saved = await rows(sql("SELECT slug FROM bookmarks WHERE member=?", member));
+    return { admin, saved: saved.map((row) => row.slug) };
+  }
+
+  const thread = field(input.thread, 100);
+  const post = articles.includes(thread) ? null : await sql(
+    `SELECT ${columns} FROM posts WHERE status='published' AND CAST(id AS TEXT)=? AND id=?`, thread, thread
+  ).first();
+  if (!post && !articles.includes(thread)) throw new CommunityError(404);
+  if (action === "thread") {
+    const [votes, comments] = await db.batch<Record<string, unknown>>([
+      sql("SELECT COALESCE(SUM(value),0) score, COALESCE(MAX(CASE WHEN member=? THEN value END),0) mine FROM votes WHERE thread=?", member, thread),
+      sql(`SELECT id,parent,CASE WHEN removed=0 THEN byline ELSE '' END AS byline,created,removed,CASE WHEN removed=0 THEN body ELSE '' END AS body,
+        member=? AS mine FROM comments WHERE thread=? AND id>? ORDER BY id LIMIT 51`,
+        member, thread, input.after ? id(input.after) : 0),
+    ]);
+    return { post, ...votes.results[0], comments: comments.results };
+  }
+  if (!member) throw new CommunityError(401);
+  switch (action) {
+    case "vote": {
+      const value = input.value;
+      if (value === 0) await sql("DELETE FROM votes WHERE thread=? AND member=?", thread, member).run();
+      else if (value === 1 || value === -1) {
+        await sql(`INSERT INTO votes VALUES(?,?,?) ON CONFLICT(thread,member)
+          DO UPDATE SET value=excluded.value`, thread, member, value).run();
+      } else throw new CommunityError();
+      break;
+    }
+    case "comment": {
+      const body = field(input.body, 2000);
+      const byline = field(input.byline, 40, true);
+      const parent = input.parent == null ? null : id(input.parent);
+      if (parent && !await sql("SELECT id FROM comments WHERE id=? AND thread=? AND removed=0", parent, thread).first()) {
+        throw new CommunityError();
+      }
+      await sql("INSERT INTO comments(thread,parent,member,byline,body) VALUES(?,?,?,?,?)",
+        thread, parent, member, byline, body).run();
+      break;
+    }
+    case "deleteComment":
+      await sql("UPDATE comments SET removed=1 WHERE member=? AND thread=? AND id=?", member, thread, id(input.id)).run();
+      break;
+    case "report": {
+      const comment = input.comment == null ? null : id(input.comment);
+      if (comment ? !await sql("SELECT id FROM comments WHERE id=? AND thread=? AND removed=0", comment, thread).first() : !post) {
+        throw new CommunityError();
+      }
+      await sql("INSERT INTO reports(thread,comment,reason,reporter) VALUES (?,?,?,?)",
+        thread, comment, field(input.reason, 500), member).run();
+      break;
+    }
+    default: throw new CommunityError();
+  }
+  return { ok: true };
+}
