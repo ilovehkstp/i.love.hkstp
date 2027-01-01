@@ -1,5 +1,6 @@
 "use client";
 
+import { Photo } from "./photo";
 import { useEffect, useState } from "react";
 import type { Language } from "../locale";
 import { Byline, failure, Login, type Story, useCommunity } from "./client";
@@ -54,6 +55,7 @@ export function Admin({ lang }: { lang: Language }) {
       {items?.slice(0,20).map(item => <article className="reader-post" key={item.id}>
         <h2>{item.title || item.thread} {item.comment && "#" + item.comment}</h2>
         {item.reason ? <p className="notice">{item.reason}</p> : <Byline post={item} en={en} />}
+        {item.alt && <Photo id={Number(item.thread || item.id)} alt={item.alt} en={en} />}
         <p>{item.body}</p>
         {item.poll && <ol>{JSON.parse(item.poll).map((choice: string) => <li key={choice}>{choice}</li>)}</ol>}
         <div className="tools">

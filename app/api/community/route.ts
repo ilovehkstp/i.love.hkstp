@@ -1,5 +1,5 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
-import type { D1Database } from "@cloudflare/workers-types";
+import type { D1Database, R2Bucket } from "@cloudflare/workers-types";
 import { verifyToken } from "@clerk/backend";
 import { storiesFor } from "@/app/stories";
 import { siteOrigin } from "@/app/site";
@@ -8,6 +8,7 @@ import { community, CommunityError, limit, type Viewer } from "./service";
 type Bindings = {
   LOCAL_EMULATOR?: string;
   COMMUNITY_DB?: D1Database;
+  COMMUNITY_MEDIA?: R2Bucket;
   CLERK_JWT_KEY?: string;
   COMMUNITY_ADMINS?: string;
   TURNSTILE_SECRET?: string;
@@ -54,7 +55,7 @@ async function readInput(request: Request) {
     const { value, done } = await reader.read();
     if (done) break;
     size += value.byteLength;
-    if (size > 40000) {
+    if (size > 564400) {
       await reader.cancel();
       throw new CommunityError(413);
     }
@@ -91,11 +92,12 @@ export async function POST(request: Request) {
         await checkChallenge(input.challenge, env.TURNSTILE_SECRET);
       }
       const ip = request.headers.get("cf-connecting-ip") || "local";
-      await limit(db, env.TURNSTILE_SECRET + ":submit:" + ip, 5);
+      await limit(db, env.TURNSTILE_SECRET + ":submit:" + ip, local ? 100 : 5);
     } else if (viewer.member && ["comment","report","vote","bookmark","ballot","follow","readAlerts"].includes(input.action)) {
       await limit(db, input.action + ":" + viewer.member, input.action === "report" ? 10 : 120);
     }
-    return respond(await community(db, viewer, input, articles));
+    const media = local || process.env.NEXT_PUBLIC_COMMUNITY_MEDIA === "1" ? env.COMMUNITY_MEDIA : undefined;
+    return respond(await community(db, viewer, input, articles, media));
   } catch (error) {
     const status = error instanceof CommunityError ? error.status : error instanceof SyntaxError ? 400 : 503;
     return respond({ error: status }, status);

@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { Attachment } from "./photo";
+import { allowPhotos } from "./settings";
 import Script from "next/script";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { localPath, type Language } from "../locale";
@@ -55,6 +57,7 @@ export function Submit({ lang }: { lang: Language }) {
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [options, setOptions] = useState("");
+  const [processing, setProcessing] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -66,6 +69,7 @@ export function Submit({ lang }: { lang: Language }) {
       const result = await call<{receipt: string}>({
         action: "submit", title, body, category: data.get("category"), tags: data.get("tags"), byline: data.get("byline"),
         options: options.split("\n").map(option => option.trim()).filter(Boolean),
+        photo: data.get("photo"), alt: data.get("alt"),
         challenge: data.get("cf-turnstile-response"),
       });
       setReceipt(result.receipt);
@@ -101,6 +105,7 @@ export function Submit({ lang }: { lang: Language }) {
           <input name="tags" maxLength={150} placeholder={en ? "#lunch #coffee" : "#午餐 #咖啡"} /></label>
         <label>{en ? "Public nickname (leave blank for anonymous)" : "公開暱稱（留空匿名）"}<input name="byline" maxLength={40} autoComplete="off" /></label>
         <label>{en ? "Your story" : "內文"}<textarea required rows={9} maxLength={8000} value={body} onChange={e => setBody(e.target.value)} /></label>
+        {allowPhotos && <Attachment en={en} processing={setProcessing} />}
         <details><summary>{en ? "Add a poll" : "加入投票"}</summary>
           <label>{en ? "Enter 2–6 distinct choices, one per line (80 characters each)." : "輸入 2 至 6 個不同選項，每行一個（每項最多 80 字）。"}
             <textarea rows={4} maxLength={500} value={options} onChange={e => setOptions(e.target.value)} /></label>
@@ -109,7 +114,7 @@ export function Submit({ lang }: { lang: Language }) {
           {preview ? (en ? "Hide preview" : "收起預覽") : (en ? "Preview" : "預覽")}</button>
         {preview && <article className="reader-post"><h2>{title}</h2><p>{body}</p><p>{options}</p></article>}
         {!local && <Challenge en={en} key={attempt} />}
-        <button className="contribute" disabled={busy}>{en ? "Send for review" : "送交審核"}</button>
+        <button className="contribute" disabled={busy || processing}>{en ? "Send for review" : "送交審核"}</button>
       </form> : <Instructions lang={lang} />}
     {error && <p role="alert">{error}</p>}
     <section className="manage">

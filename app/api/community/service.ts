@@ -1,4 +1,4 @@
-import type { D1Database, D1PreparedStatement } from "@cloudflare/workers-types";
+import type { D1Database, D1PreparedStatement, R2Bucket } from "@cloudflare/workers-types";
 
 import { topics } from "../../_community/topics.mjs";
 
@@ -41,7 +41,7 @@ export async function limit(db: D1Database, key: string, max: number) {
   if (row.hits === 1) await db.prepare("DELETE FROM rate_limits WHERE expires <= ?").bind(hour).run();
 }
 
-const columns = "id, title, body, byline, category, created, pinned, tags, poll";
+const columns = "id, title, body, byline, category, created, pinned, tags, poll, alt";
 const validTopic = (value: string) => Object.hasOwn(topics, value);
 
 function parseTags(raw: unknown) {
@@ -49,12 +49,21 @@ function parseTags(raw: unknown) {
   if (tags.length > 5 || tags.some(tag => !/^[\p{L}\p{N}_-]{1,24}$/u.test(tag))) throw new CommunityError();
   return [...new Set(tags.map(tag => tag.toLowerCase()))].join(" ");
 }
-export async function community(db: D1Database, viewer: Viewer, input: Input, articles: string[]) {
+export async function community(db: D1Database, viewer: Viewer, input: Input, articles: string[], media?: R2Bucket) {
   const { action } = input;
   const { member, admin } = viewer;
   const sql = (query: string, ...args: unknown[]) => db.prepare(query).bind(...args);
   const rows = async (stmt: D1PreparedStatement) => (await stmt.all()).results;
 
+  if (action === "photo") {
+    const row = await sql(`SELECT media FROM posts WHERE id=? AND media IS NOT NULL
+      AND (status='published' OR (?=1 AND status IN ('pending','rejected')))`,
+      id(input.id), admin && member ? 1 : 0).first<{media:string}>();
+    if (!row || !media) throw new CommunityError(404);
+    const file = await media.get(row.media);
+    if (!file) throw new CommunityError(404);
+    return {src: "data:image/jpeg;base64," + Buffer.from(await file.arrayBuffer()).toString("base64")};
+  }
   if (action === "forum") {
     const category = field(input.category ?? "", 20, true);
     if (category && !validTopic(category)) throw new CommunityError();
@@ -97,8 +106,29 @@ export async function community(db: D1Database, viewer: Viewer, input: Input, ar
     const choices = options.map(option => field(option, 80));
     if (new Set(choices.map(c => c.toLowerCase())).size !== choices.length) throw new CommunityError();
     const receipt = crypto.randomUUID();
-    await sql("INSERT INTO posts(title,body,byline,category,receipt,tags,poll) VALUES(?,?,?,?,?,?,?)",
-      title, body, byline, category, await digest(receipt), tags, choices.length ? JSON.stringify(choices) : null).run();
+    let key = null;
+    let alt = "";
+    if (input.photo != null) {
+      if (!media) throw new CommunityError(503);
+      alt = field(input.alt, 200);
+      const photo = field(input.photo, 524311);
+      if (!photo.startsWith("data:image/jpeg;base64,")) throw new CommunityError();
+      const bytes = Buffer.from(photo.slice(23), "base64");
+      if (bytes.length < 64 || bytes.readUInt16BE(0) !== 0xffd8 ||
+          bytes.readUInt16BE(bytes.length - 2) !== 0xffd9 || bytes.includes("Exif\0\0")) {
+        throw new CommunityError();
+      }
+      key = "stories/" + crypto.randomUUID() + ".jpg";
+      await media.put(key, bytes, {httpMetadata:{contentType:"image/jpeg"}});
+    }
+    try {
+      await sql(`INSERT INTO posts(title,body,byline,category,receipt,tags,poll,media,alt)
+        VALUES(?,?,?,?,?,?,?,?,?)`, title, body, byline, category, await digest(receipt), tags,
+        choices.length ? JSON.stringify(choices) : null, key, alt).run();
+    } catch (err) {
+      if (key) await media?.delete(key);
+      throw err;
+    }
     return { receipt };
   }
   if (action === "status" || action === "withdraw") {
@@ -115,7 +145,7 @@ export async function community(db: D1Database, viewer: Viewer, input: Input, ar
     if (action === "queue") {
       const before = id(input.before ?? Number.MAX_SAFE_INTEGER);
       if (input.status === "reports") {
-        return rows(sql(`SELECT r.id,r.thread,r.comment,r.reason,r.created,p.title,
+        return rows(sql(`SELECT r.id,r.thread,r.comment,r.reason,r.created,p.title,p.alt,
             COALESCE(c.body,p.body) AS body FROM reports r
           LEFT JOIN posts p ON CAST(r.thread AS INTEGER)=p.id
           LEFT JOIN comments c ON r.comment=c.id

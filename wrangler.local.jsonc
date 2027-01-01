@@ -2,6 +2,7 @@
   "vars": { "LOCAL_EMULATOR": "1" },
   "name": "i-love-hkstp-local",
   "compatibility_date": "2026-12-17",
+  "r2_buckets": [{ "binding": "COMMUNITY_MEDIA", "bucket_name": "hkstp-local-media" }],
   "d1_databases": [
     { "binding": "COMMUNITY_DB", "database_name": "hkstp-community-local", "database_id": "local" }
   ]

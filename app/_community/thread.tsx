@@ -1,5 +1,6 @@
 "use client";
 
+import { Photo } from "./photo";
 import { useEffect, useState, type FormEvent } from "react";
 import { Byline, enabled, failure, Login, type Story, useCommunity } from "./client";
 import { localPath, type Language } from "../locale";
@@ -87,7 +88,7 @@ export function Thread({ lang, thread, reader = false }: { lang: Language; threa
   const { post, comments, score, mine } = discussion;
   return <section className="discussion">
     {post && <article className="reader-post">
-      <h1>{post.title}</h1><Byline post={post} en={en} /><p>{post.body}</p>
+      <h1>{post.title}</h1><Byline post={post} en={en} />{post.alt && <Photo id={post.id} alt={post.alt} en={en} />}<p>{post.body}</p>
     </article>}
     {post?.poll && <fieldset className="poll">
       <legend>{en ? "Community poll" : "社區投票"}</legend>
