@@ -28,9 +28,9 @@ Target HK$0 per month at low usage. Allow roughly HK$39 per month for Workers Pa
 
 ## Release checks
 
-Verify that only approved stories are public, anonymous bylines never reveal identity, reports can be resolved, and private management links work after refresh. Test failed authentication, repeat votes, cross-device saves, unavailable providers and the existing GitHub feed. Check both locales and keep the current site available if community services are disabled.
+Verify that only approved stories are public, anonymous bylines never reveal identity, reports can be resolved, and private receipt codes work after refresh. Test failed authentication, repeat votes, cross-device saves, unavailable providers and the existing GitHub feed. Check both locales and keep the current site available if community services are disabled.
 
-## First release implementation
+## Implementation status
 
 The launch code lives in the Next.js app. The shared API is `POST /api/community`. Its server-side permission checks cover the dashboard, moderation, member activity and bookmarks. The initial D1 migration is `migrations/0001_community.sql`. Clerk supplies user IDs. Story votes and comments work on both the existing editorial articles and approved reader stories. Synced bookmarks cover the editorial archive. Guest bookmarks remain in browser storage and are separate from signed-in saves.
 
@@ -38,6 +38,9 @@ The launch code lives in the Next.js app. The shared API is `POST /api/community
 | --- | --- | --- |
 | Submit, check status or withdraw | `/submit` | `/en/submit` |
 | Approved stories | `/#community` | `/en#community` |
+| Discussion archive | `/community` | `/en/community` |
+| Replies and followed discussions | `/alerts` | `/en/alerts` |
+| Newsletter RSS source | `/community.xml` | `/en/community.xml` |
 | Reader story and replies | `/community/<id>` | `/en/community/<id>` |
 | Review queue and reports | `/admin` | `/en/admin` |
 | Bookmarks | `/news?saved=1` | `/en/news?saved=1` |
@@ -46,23 +49,28 @@ The launch code lives in the Next.js app. The shared API is `POST /api/community
 - All direct submissions start pending. Approval publishes a story. Declining or withdrawing removes it from public view. Withdrawal is final. These actions retain the underlying text in D1. Comments are posted immediately and may be reported by members or removed by their author. An administrator can dismiss a report or hide the content.
 - Rate limits use hourly windows. The defaults are five submissions per IP address, ten reports per account and 120 actions per account for each of votes, comments and bookmarks. Shared office addresses may need adjustment. Only the derived bucket is stored in the limits table. An anonymous byline does not guarantee network anonymity.
 - With no public keys the existing GitHub flow remains active. Once direct submissions are enabled, the homepage links to earlier GitHub submissions instead of automatically displaying unreviewed issues.
-- This first release is text-only. Later stages still cover media, richer profiles, member editing, editorial management, forum features, notifications, newsletters and RSS. No paid services are required to try the local version.
+- The forum supports keyword and hashtag search, category filters, ranking by date, score or discussion volume, pinned posts and 12 topics per page. Authors can include up to five tags and a poll with two to six options. Each member can change their own choice.
+- Members can edit or remove their own comments and follow discussions. Alerts show the latest 50 replies and new comments on followed threads. Unfollowing removes ordinary subscription alerts. Direct replies remain available. Hidden comments and withdrawn posts drop out of the inbox.
+- Administrators can approve a story immediately or schedule it in Hong Kong time. A D1 view evaluates the publication time on each read. No scheduled Worker is required. Pinned stories take priority in the forum and homepage. RSS uses publication order.
+- Optional photo uploads use a private R2 bucket. The browser converts a JPEG, PNG or WebP up to 8 MiB into one JPEG of up to 384 KiB. The form requires a description. Reviewers can see the attachment before publication. Withdrawal hides the photo but retains the object. Define a deletion policy for rejected and withdrawn submissions before enabling uploads.
+- Remaining roadmap work includes richer profiles, language sync, mentions, review alerts, inbound news aggregation and editorial analytics. Hosted email delivery requires provider setup. No paid services are required to try the local version.
 
 ### Local preview
 
-Use the Node version in `.nvmrc` and install the locked dependencies. Run `npm run dev:community`. The script applies the migration to local D1 under `.wrangler`, then starts Next.js on the loopback interface. Use the address printed by Next.js. The regular `npm run dev` workflow remains available.
+Use the Node version in `.nvmrc` and install the locked dependencies. Run `npm run dev:community`. The script applies migrations to local D1 under `.wrangler`, then starts Next.js on the loopback interface. Use the address printed by Next.js. The regular `npm run dev` workflow remains available.
 
-With no Clerk publishable key set, the local preview bar lets you switch between Guest, Member and Admin. It reloads the page, so copy the receipt before switching roles. This mode requires a development build, the local opt-in, loopback origin and the local emulator binding. It skips Turnstile and uses simulated member IDs. Never deploy the local Wrangler file.
+With no Clerk publishable key set, the local preview bar lets you switch between Guest, Member and Admin. It reloads the page, so copy the receipt before switching roles. This mode requires a development build, the local opt-in, loopback origin and the local emulator binding. It skips Turnstile, uses simulated member IDs and allows 100 local submissions per hour for testing. Never deploy the local Wrangler file.
 
 1. As Guest, submit a story and keep the receipt. Confirm the story is absent from the feed.
 2. Switch to Admin, open the review queue and approve it. Verify the published story on the homepage.
 3. Switch to Member, vote, comment, and bookmark an editorial article. Check the other language and a second Member session.
 4. Reply as Admin, report a comment, then resolve the report. Return to Guest and withdraw the story with the receipt.
-5. Run `npm test`, `npm run lint`, `npx tsc --noEmit` and `npx opennextjs-cloudflare build`. SQL tests use an in-memory SQLite database. The browser walkthrough uses the actual D1 emulator.
+5. Submit a photo and poll, schedule the post, verify it remains hidden from guests and RSS, then approve it immediately. Test pinning, hashtag search, ballot changes, comment editing, following and alerts. Withdraw the topic and confirm that its attachment stops loading.
+6. Run `npm test`, `npm run lint`, `npx tsc --noEmit` and `npx opennextjs-cloudflare build`. SQL tests use an in-memory SQLite database. The browser walkthrough uses the actual D1 emulator.
 
 ### Production activation
 
-The project has an APAC D1 database named `hkstp-community`. Its binding is in `wrangler.jsonc`. Provisioning the database does not deploy or activate the new Worker. Keep the same canonical origin as `app/site.ts` for the API, Clerk and Turnstile. Recheck the origin if using a staging domain.
+The project has an APAC D1 database named `hkstp-community`. Its binding is in `wrangler.jsonc`. Migrations 0001 through 0007 have been applied and verified. Provisioning the database does not deploy or activate the new Worker. Keep the same canonical origin as `app/site.ts` for the API, Clerk and Turnstile. Recheck the origin if using a staging domain.
 
 1. Check the target and backups before applying new migrations. Use `npx wrangler d1 migrations list COMMUNITY_DB --remote` to check pending migrations, then `npx wrangler d1 migrations apply COMMUNITY_DB --remote` to apply them. Never point the local role preview at the production database.
 
@@ -79,3 +87,9 @@ The project has an APAC D1 database named `hkstp-community`. Its binding is in `
 
 4. Before public launch, review retention, privacy wording, moderation coverage and analytics settings. Verify the real Google flow and administrator account, failed and successful challenges, and authenticated bookmarking with a second device. Test on the target origin using a controlled release. Review Worker CPU, D1 reads, writes and storage against the budget above.
 5. For rollback, redeploy the previous Worker version and keep D1 intact. Removing both build keys and rebuilding restores GitHub-only navigation. Disable the new API as well by removing the D1 binding when suspending access.
+
+### Optional production services
+
+**Photos.** R2 was disabled in this Cloudflare account at setup time. For a text-only launch leave `NEXT_PUBLIC_COMMUNITY_MEDIA` unset. To enable photos, provision a private bucket, add it to the production Wrangler configuration as `COMMUNITY_MEDIA`, set `NEXT_PUBLIC_COMMUNITY_MEDIA=1` for the build and verify moderation and withdrawal on the target origin. Do not use the emulator bucket in production.
+
+**Weekly newsletter.** The website produces RSS feeds of up to 50 published community headlines and links. Each language links to its own reading pages. Submissions remain in their original language. Set `NEXT_PUBLIC_NEWSLETTER_SIGNUP_URL` to an HTTPS hosted subscription form to show the opt-in link. Configure confirmed opt-in and unsubscribe handling in the provider. Use the [Brevo RSS campaign integration](https://help.brevo.com/hc/en-us/articles/360013130059-RSS-Campaign-integration-Automatically-share-your-blog-posts-with-your-subscribers) with one feed per audience and a weekly schedule. Check the account allowance and review a test issue before activating any sends. The site does not store email addresses or send email itself. Removing a story from RSS cannot retract an email that was already delivered.
