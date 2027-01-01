@@ -3,14 +3,14 @@ import Link from "next/link";
 import { Contribute } from "./header";
 import { Icon } from "./icons";
 import { StoryGrid, Search } from "./library";
-import { storiesFor } from "./stories";
+import { featuredStoriesFor } from "./stories";
 import { localPath, type Language } from "./locale";
 import { Community } from "./community";
 
 export function Home({ lang }: { lang: Language }) {
   const en = lang === "en";
   const news = localPath(lang, "/news");
-  const featured = storiesFor(lang).slice(0, 4);
+  const featured = featuredStoriesFor(lang);
   const topics = en ? ["Mil Mill", "Transport", "Robot", "Pak Shek Kok"] : ["喵坊", "交通", "機械人", "白石角"];
   return (
     <main>

@@ -1,4 +1,5 @@
 import type { Language } from "./locale";
+import { businessStories } from "./business-stories";
 
 const chinese = [
   {
@@ -164,7 +165,17 @@ const leaseSources = [
 ];
 
 export function storiesFor(lang: Language) {
-  return chinese.map((original) => {
+  const business = businessStories.map((story) => ({
+    ...story[lang],
+    slug: story.slug,
+    image: story.image,
+    categoryKey: "商業故事",
+    category: lang === "en" ? "Business" : "商業故事",
+    sources: story.sources.map(([zh, en, url, englishUrl]) => (
+      lang === "en" ? { label: en, url: englishUrl ?? url } : { label: zh, url }
+    )),
+  }));
+  const archive = chinese.map((original) => {
     const en = english[original.slug];
     const copy = lang === "en" ? en : original;
     const url = lang === "en" && original.url.startsWith("https://www.hkstp.org/zh-hk/")
@@ -175,6 +186,13 @@ export function storiesFor(lang: Language) {
     }
     return { ...copy, slug: original.slug, image: original.image, categoryKey: original.category, sources };
   });
+  return [...business, ...archive];
+}
+
+export function featuredStoriesFor(lang: Language) {
+  const stories = storiesFor(lang);
+  const lead = stories.find(({ slug }) => slug === "mil-mill-lease");
+  return lead ? [lead, ...stories.filter((story) => story !== lead).slice(0, 3)] : stories.slice(0, 4);
 }
 
 export type Story = ReturnType<typeof storiesFor>[number];
