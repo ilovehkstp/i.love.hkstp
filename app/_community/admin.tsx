@@ -55,6 +55,7 @@ export function Admin({ lang }: { lang: Language }) {
         <h2>{item.title || item.thread} {item.comment && "#" + item.comment}</h2>
         {item.reason ? <p className="notice">{item.reason}</p> : <Byline post={item} en={en} />}
         <p>{item.body}</p>
+        {item.poll && <ol>{JSON.parse(item.poll).map((choice: string) => <li key={choice}>{choice}</li>)}</ol>}
         <div className="tools">
           {item.reason ? <>
             <button disabled={busy} onClick={() => moderate(item.id, "dismiss")}>{en ? "Dismiss report" : "駁回舉報"}</button>

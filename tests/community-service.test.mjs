@@ -123,3 +123,18 @@ test("forum filters, pagination and pinning never expose unpublished topics", as
   assert.deepEqual(await guest("forum",{search:"Lunch 14"}),[]);
   await assert.rejects(guest("submit",{...story, tags:"a b c d e f"}),{status:400});
 });
+
+test("a poll accepts one changeable choice per account only after approval", async t => {
+  const {guest, member, other, admin} = fixture(t);
+  const thread = "1";
+  await assert.rejects(guest("submit", {...story, options:["A","a "]}),{status:400});
+  await guest("submit", {...story, options:["A","B"]});
+  await assert.rejects(member("ballot",{thread,choice:1}),{status:404});
+  await admin("moderate",{decision:"published", id:1});
+  await assert.rejects(guest("ballot",{thread,choice:1}),{status:401});
+  await assert.rejects(member("ballot",{thread,choice:3}),{status:400});
+  await member("ballot",{thread,choice:1});
+  await member("ballot",{thread,choice:2});
+  await other("ballot",{thread,choice:2});
+  assert.deepEqual((await member("thread",{thread})).counts,[{choice:2,total:2,mine:1}]);
+});

@@ -107,7 +107,7 @@ export function Login({ lang }: { lang: Language }) {
 }
 
 export { categories };
-export type Story = { id: number; title: string; byline: string; category: keyof typeof categories; body: string; created: number; tags: string; pinned: number };
+export type Story = { id: number; title: string; byline: string; category: keyof typeof categories; body: string; created: number; tags: string; pinned: number; poll: string | null };
 export function Byline({ post, en }: { post: Story; en: boolean }) {
   return <small>{post.pinned ? (en ? "Pinned · " : "置頂 · ") : ""}{categories[post.category][en ? 1 : 0]} · {post.byline || (en ? "Anonymous" : "匿名")} · {new Date(post.created * 1000).toLocaleDateString(en ? "en-GB" : "zh-HK")}{post.tags && " · #" + post.tags.split(" ").join(" #")}</small>;
 }

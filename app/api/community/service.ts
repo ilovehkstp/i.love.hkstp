@@ -41,7 +41,7 @@ export async function limit(db: D1Database, key: string, max: number) {
   if (row.hits === 1) await db.prepare("DELETE FROM rate_limits WHERE expires <= ?").bind(hour).run();
 }
 
-const columns = "id, title, body, byline, category, created, pinned, tags";
+const columns = "id, title, body, byline, category, created, pinned, tags, poll";
 const validTopic = (value: string) => Object.hasOwn(topics, value);
 
 function parseTags(raw: unknown) {
@@ -92,9 +92,13 @@ export async function community(db: D1Database, viewer: Viewer, input: Input, ar
     const category = field(input.category, 20);
     if (!validTopic(category)) throw new CommunityError();
     const tags = parseTags(input.tags);
+    const options = input.options ?? [];
+    if (!Array.isArray(options) || options.length > 6 || options.length === 1) throw new CommunityError();
+    const choices = options.map(option => field(option, 80));
+    if (new Set(choices.map(c => c.toLowerCase())).size !== choices.length) throw new CommunityError();
     const receipt = crypto.randomUUID();
-    await sql("INSERT INTO posts(title,body,byline,category,receipt,tags) VALUES(?,?,?,?,?,?)",
-      title, body, byline, category, await digest(receipt), tags).run();
+    await sql("INSERT INTO posts(title,body,byline,category,receipt,tags,poll) VALUES(?,?,?,?,?,?,?)",
+      title, body, byline, category, await digest(receipt), tags, choices.length ? JSON.stringify(choices) : null).run();
     return { receipt };
   }
   if (action === "status" || action === "withdraw") {
@@ -170,10 +174,20 @@ export async function community(db: D1Database, viewer: Viewer, input: Input, ar
         member=? AS mine FROM comments WHERE thread=? AND id>? ORDER BY id LIMIT 51`,
         member, thread, input.after ? id(input.after) : 0),
     ]);
-    return { post, ...votes.results[0], comments: comments.results };
+    const counts = post?.poll ? await rows(sql(
+      "SELECT choice,COUNT(*) total,MAX(member=?) mine FROM ballots WHERE post=? GROUP BY choice", member, post.id
+    )) : [];
+    return { post, ...votes.results[0], comments: comments.results, counts };
   }
   if (!member) throw new CommunityError(401);
   switch (action) {
+    case "ballot": {
+      const choice = id(input.choice);
+      if (!post?.poll || choice > JSON.parse(String(post.poll)).length) throw new CommunityError();
+      await sql(`INSERT INTO ballots VALUES(?,?,?) ON CONFLICT(post,member)
+        DO UPDATE SET choice=excluded.choice`, post.id, member, choice).run();
+      break;
+    }
     case "vote": {
       const value = input.value;
       if (value === 0) await sql("DELETE FROM votes WHERE thread=? AND member=?", thread, member).run();

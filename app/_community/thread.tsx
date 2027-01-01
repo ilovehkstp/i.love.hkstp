@@ -10,7 +10,7 @@ type Comment = {
   id: number; parent: number | null; byline: string; body: string;
   removed: number; mine: number; created: number;
 };
-type Discussion = { post: Story | null; score: number; mine: number; comments: Comment[] };
+type Discussion = { counts: {choice:number; total:number; mine:number}[]; post: Story | null; score: number; mine: number; comments: Comment[] };
 
 export function Thread({ lang, thread, reader = false }: { lang: Language; thread: string; reader?: boolean }) {
   const en = lang === "en";
@@ -80,6 +80,17 @@ export function Thread({ lang, thread, reader = false }: { lang: Language; threa
     {post && <article className="reader-post">
       <h1>{post.title}</h1><Byline post={post} en={en} /><p>{post.body}</p>
     </article>}
+    {post?.poll && <fieldset className="poll">
+      <legend>{en ? "Community poll" : "社區投票"}</legend>
+      {JSON.parse(post.poll).map((choice: string, index: number) => {
+        const row = discussion.counts.find(r => r.choice === index + 1);
+        return <button key={choice} disabled={!member || busy} aria-pressed={!!row?.mine}
+          onClick={() => mutate({ action: "ballot", choice: index + 1 })}>
+          <span>{choice}</span><strong>{row?.total ?? 0}</strong>
+        </button>;
+      })}
+      <small>{en ? "One choice per member. Select again to change your vote." : "每位會員可投一票，可重新選擇。"}</small>
+    </fieldset>}
     <div className="tools vote-tools">
       {[1,-1].map(value => <button key={value} disabled={!member || busy} aria-pressed={mine === value}
         onClick={() => mutate({ action: "vote", value: mine === value ? 0 : value })}>
