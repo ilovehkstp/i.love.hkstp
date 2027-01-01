@@ -60,6 +60,8 @@ export function Admin({ lang }: { lang: Language }) {
             <button disabled={busy} onClick={() => moderate(item.id, "dismiss")}>{en ? "Dismiss report" : "駁回舉報"}</button>
             <button disabled={busy} onClick={() => moderate(item.id, "remove")}>{en ? "Remove content" : "移除內容"}</button>
           </> : <>
+            {status === "published" && <button disabled={busy} onClick={() => moderate(item.id, item.pinned ? "unpin" : "pin")}>
+              {item.pinned ? (en ? "Unpin" : "取消置頂") : (en ? "Pin" : "置頂")}</button>}
             {status !== "published" && <button disabled={busy} onClick={() => moderate(item.id, "published")}>{en ? "Approve" : "批准刊登"}</button>}
             {status !== "rejected" && <button disabled={busy} onClick={() => moderate(item.id, "rejected")}>{en ? "Decline" : "拒絕刊登"}</button>}
           </>}

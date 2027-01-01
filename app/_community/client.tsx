@@ -5,6 +5,7 @@ import { ClerkProvider, SignInButton, UserButton, useAuth } from "@clerk/react";
 import Link from "next/link";
 import { localPath, type Language } from "../locale";
 
+import { topics as categories } from "./topics.mjs";
 import { key, local } from "./settings";
 export { local, enabled, accepting } from "./settings";
 
@@ -105,14 +106,10 @@ export function Login({ lang }: { lang: Language }) {
   </> : <SignInButton mode="modal"><button className="sign-in">{lang === "en" ? "Sign in" : "登入"}</button></SignInButton>;
 }
 
-export const categories = {
-  community: ["社區故事", "Community"],
-  life: ["園區生活", "Park life"],
-  technology: ["創科新聞", "Technology"],
-};
-export type Story = { id: number; title: string; byline: string; category: keyof typeof categories; body: string; created: number };
+export { categories };
+export type Story = { id: number; title: string; byline: string; category: keyof typeof categories; body: string; created: number; tags: string; pinned: number };
 export function Byline({ post, en }: { post: Story; en: boolean }) {
-  return <small>{categories[post.category][en ? 1 : 0]} · {post.byline || (en ? "Anonymous" : "匿名")} · {new Date(post.created * 1000).toLocaleDateString(en ? "en-GB" : "zh-HK")}</small>;
+  return <small>{post.pinned ? (en ? "Pinned · " : "置頂 · ") : ""}{categories[post.category][en ? 1 : 0]} · {post.byline || (en ? "Anonymous" : "匿名")} · {new Date(post.created * 1000).toLocaleDateString(en ? "en-GB" : "zh-HK")}{post.tags && " · #" + post.tags.split(" ").join(" #")}</small>;
 }
 
 // The local D1 emulator has no Clerk account. A tab can preview one role at a time.

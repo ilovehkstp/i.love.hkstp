@@ -63,7 +63,7 @@ export function Submit({ lang }: { lang: Language }) {
     setError("");
     try {
       const result = await call<{receipt: string}>({
-        action: "submit", title, body, category: data.get("category"), byline: data.get("byline"),
+        action: "submit", title, body, category: data.get("category"), tags: data.get("tags"), byline: data.get("byline"),
         challenge: data.get("cf-turnstile-response"),
       });
       setReceipt(result.receipt);
@@ -95,6 +95,8 @@ export function Submit({ lang }: { lang: Language }) {
         <label>{en ? "Headline" : "題目"}<input required maxLength={120} value={title} onChange={e => setTitle(e.target.value)} /></label>
         <label>{en ? "Category" : "分類"}<select name="category">{Object.entries(categories).map(([value, labels]) =>
           <option value={value} key={value}>{labels[en ? 1 : 0]}</option>)}</select></label>
+        <label>{en ? "Tags (up to five, separated by spaces)" : "標籤（最多五個，用空格分隔）"}
+          <input name="tags" maxLength={150} placeholder={en ? "#lunch #coffee" : "#午餐 #咖啡"} /></label>
         <label>{en ? "Public nickname (leave blank for anonymous)" : "公開暱稱（留空匿名）"}<input name="byline" maxLength={40} autoComplete="off" /></label>
         <label>{en ? "Your story" : "內文"}<textarea required rows={9} maxLength={8000} value={body} onChange={e => setBody(e.target.value)} /></label>
         <button className="text-action" type="button" aria-expanded={preview} onClick={() => setPreview(!preview)}>

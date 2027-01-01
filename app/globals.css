@@ -327,3 +327,13 @@ summary:hover { color: #c9251c; }
 }
 .local-preview { text-align: center; font: 13px/2 var(--mono); padding: 4px; background: #f2d686; }
 .local-preview a { text-decoration: underline; }
+
+.forum-filters { display: grid; grid-template-columns: 1fr auto auto auto; gap: 10px; }
+.forum-filters :is(input,select) { min-width: 0; padding: 10px; border: var(--rule); background: white; color: inherit; border-radius: 6px; font-size: 16px; }
+.topic-totals { display: flex; gap: 16px; margin-top: 5px; font-size: 14px; font-weight: bold; }
+.forum .section-heading .contribute { flex-shrink: 0; }
+@media (max-width: 740px) {
+  .forum-filters { grid-template-columns: 1fr 1fr; }
+  .forum-filters input, .forum-filters button { grid-column: 1/-1; width: 100%; justify-content: center; }
+  .forum .section-heading { flex-wrap: wrap; gap: 5px; }
+}

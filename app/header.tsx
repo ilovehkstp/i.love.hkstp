@@ -54,7 +54,7 @@ export function Header({ lang }: Props) {
   const home = localPath(lang);
   const links = [
     [home, en ? "Home" : "首頁"],
-    [home + "#community", en ? "Community" : "社區投稿"],
+    [enabled ? localPath(lang, "/community") : home + "#community", en ? "Community" : "社區投稿"],
     [localPath(lang, "/news"), en ? "News" : "園區新聞"],
     [home + "#about", en ? "About" : "關於我們"],
     [localPath(lang, "/faq"), "FAQ"],

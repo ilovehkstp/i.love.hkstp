@@ -1,5 +1,7 @@
 import type { D1Database, D1PreparedStatement } from "@cloudflare/workers-types";
 
+import { topics } from "../../_community/topics.mjs";
+
 export type Viewer = { member: string | null; admin: boolean };
 type Input = Record<string, unknown>;
 
@@ -39,26 +41,60 @@ export async function limit(db: D1Database, key: string, max: number) {
   if (row.hits === 1) await db.prepare("DELETE FROM rate_limits WHERE expires <= ?").bind(hour).run();
 }
 
-const columns = "id, title, body, byline, category, created";
+const columns = "id, title, body, byline, category, created, pinned, tags";
+const validTopic = (value: string) => Object.hasOwn(topics, value);
+
+function parseTags(raw: unknown) {
+  const tags = field(raw ?? "", 150, true).split(/[\s,#，]+/).filter(Boolean);
+  if (tags.length > 5 || tags.some(tag => !/^[\p{L}\p{N}_-]{1,24}$/u.test(tag))) throw new CommunityError();
+  return [...new Set(tags.map(tag => tag.toLowerCase()))].join(" ");
+}
 export async function community(db: D1Database, viewer: Viewer, input: Input, articles: string[]) {
   const { action } = input;
   const { member, admin } = viewer;
   const sql = (query: string, ...args: unknown[]) => db.prepare(query).bind(...args);
   const rows = async (stmt: D1PreparedStatement) => (await stmt.all()).results;
 
+  if (action === "forum") {
+    const category = field(input.category ?? "", 20, true);
+    if (category && !validTopic(category)) throw new CommunityError();
+    const search = field(input.search ?? "", 100, true);
+    const order = input.sort === "score" ? "score DESC" : input.sort === "replies" ? "replies DESC" : "p.id DESC";
+    const page = id(input.page ?? 1);
+    if (page > 10000) throw new CommunityError();
+    const values = [];
+    let filter = "";
+    if (category) {
+      filter += " AND p.category=?";
+      values.push(category);
+    }
+    if (search.startsWith("#")) {
+      filter += " AND instr(' ' || p.tags || ' ', ?) > 0";
+      values.push(" " + search.slice(1).toLowerCase() + " ");
+    } else if (search) {
+      filter += " AND instr(lower(p.title || ' ' || p.tags || ' ' || p.body), lower(?)) > 0";
+      values.push(search);
+    }
+    return rows(sql(`SELECT p.id,p.title,p.byline,p.category,p.created,p.pinned,p.tags,
+        (SELECT COUNT(*) FROM comments WHERE thread=CAST(p.id AS TEXT) AND removed=0) replies,
+        (SELECT COALESCE(SUM(value),0) FROM votes WHERE thread=CAST(p.id AS TEXT)) score
+      FROM posts p WHERE p.status='published' ${filter}
+      ORDER BY p.pinned DESC, ${order}, p.id DESC LIMIT 13 OFFSET ?`, ...values, (page-1)*12));
+  }
   if (action === "feed") {
-    return rows(sql(`SELECT id,title,byline,category,created FROM posts
-      WHERE status='published' AND id < ? ORDER BY id DESC LIMIT 13`, id(input.before ?? Number.MAX_SAFE_INTEGER)));
+    return rows(sql(`SELECT id,title,byline,category,created,pinned,tags FROM posts
+      WHERE status='published' ORDER BY pinned DESC,id DESC LIMIT 6`));
   }
   if (action === "submit") {
     const title = field(input.title, 120);
     const body = field(input.body, 8000);
     const byline = field(input.byline, 40, true);
     const category = field(input.category, 20);
-    if (!["community", "life", "technology"].includes(category)) throw new CommunityError();
+    if (!validTopic(category)) throw new CommunityError();
+    const tags = parseTags(input.tags);
     const receipt = crypto.randomUUID();
-    await sql("INSERT INTO posts(title,body,byline,category,receipt) VALUES(?,?,?,?,?)",
-      title, body, byline, category, await digest(receipt)).run();
+    await sql("INSERT INTO posts(title,body,byline,category,receipt,tags) VALUES(?,?,?,?,?,?)",
+      title, body, byline, category, await digest(receipt), tags).run();
     return { receipt };
   }
   if (action === "status" || action === "withdraw") {
@@ -90,6 +126,8 @@ export async function community(db: D1Database, viewer: Viewer, input: Input, ar
     const statements = [];
     if (decision === "published" || decision === "rejected") {
       statements.push(sql("UPDATE posts SET status=? WHERE id=? AND status != 'withdrawn'", decision, target));
+    } else if (decision === "pin" || decision === "unpin") {
+      statements.push(sql("UPDATE posts SET pinned=? WHERE id=? AND status='published'", decision === "pin" ? 1 : 0, target));
     } else if (decision === "dismiss" || decision === "remove") {
       if (decision === "remove") {
         statements.push(

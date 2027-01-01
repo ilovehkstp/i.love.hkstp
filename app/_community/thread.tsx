@@ -118,7 +118,7 @@ export function Thread({ lang, thread, reader = false }: { lang: Language; threa
 
 export function ReaderPage({ lang, id }: { lang: Language; id: string }) {
   return <main className="wrap forum">
-    <Link className="more" href={localPath(lang) + "#community"}>← {lang === "en" ? "Community posts" : "讀者投稿"}</Link>
+    <Link className="more" href={localPath(lang, "/community")}>← {lang === "en" ? "Community posts" : "讀者投稿"}</Link>
     {/^\d+$/.test(id) && <Thread key={id} lang={lang} thread={id} reader />}
   </main>;
 }

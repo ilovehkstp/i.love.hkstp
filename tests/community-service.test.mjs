@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { community, limit } from "../app/api/community/service.ts";
 
@@ -8,7 +8,10 @@ import { community, limit } from "../app/api/community/service.ts";
 function fixture(t) {
   const sqlite = new DatabaseSync(":memory:");
   t.after(() => sqlite.close());
-  sqlite.exec(readFileSync(new URL("../migrations/0001_community.sql", import.meta.url), "utf8"));
+  const migrations = new URL("../migrations/", import.meta.url);
+  for (const name of readdirSync(migrations).filter(n => n.endsWith(".sql")).sort()) {
+    sqlite.exec(readFileSync(new URL(name, migrations), "utf8"));
+  }
   const db = {
     prepare(text) {
       const stmt = sqlite.prepare(text);
@@ -101,4 +104,22 @@ test("rate limits are isolated by bucket", async t => {
   await limit(db,"first",1);
   await assert.rejects(limit(db,"first",1),{status:429});
   await limit(db,"second",1);
+});
+
+test("forum filters, pagination and pinning never expose unpublished topics", async t => {
+  const { guest, member, admin } = fixture(t);
+  for (let i = 1; i <= 14; i++) {
+    await guest("submit", { ...story, title: "Lunch " + i, tags: i === 1 ? "#Food #午餐" : "", category:"food" });
+    if (i < 14) await admin("moderate", {decision:"published", id:i});
+  }
+  await assert.rejects(member("moderate", {decision:"pin", id:1}), {status:403});
+  await assert.rejects(admin("moderate", {decision:"pin", id:14}), {status:409});
+  await member("vote", {thread:"2",value:1});
+  assert.equal((await guest("forum", {sort:"score"}))[0].id, 2);
+  await admin("moderate", {decision:"pin", id:1});
+  assert.equal((await guest("forum"))[0].id, 1);
+  assert.deepEqual((await guest("forum",{page:2})).map(p=>p.id),[2]);
+  assert.equal((await guest("forum",{category:"food",search:"#午餐"})).length,1);
+  assert.deepEqual(await guest("forum",{search:"Lunch 14"}),[]);
+  await assert.rejects(guest("submit",{...story, tags:"a b c d e f"}),{status:400});
 });
