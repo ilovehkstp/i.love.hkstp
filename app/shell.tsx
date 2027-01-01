@@ -4,6 +4,7 @@ import { Header, Logo } from "./header";
 import { localPath, type Language } from "./locale";
 import { siteOrigin } from "./site";
 import "./globals.css";
+import { CommunityProvider } from "./_community/client";
 
 export function siteMetadata(lang: Language): Metadata {
   const en = lang === "en";
@@ -32,8 +33,10 @@ export function Shell({ children, lang }: { children: React.ReactNode; lang: Lan
         `}</script>
       </head>
       <body>
-        <Header lang={lang} />
-        {children}
+        <CommunityProvider>
+          <Header lang={lang} />
+          {children}
+        </CommunityProvider>
         <footer>
           <div className="wrap footer-inner">
             <Logo lang={lang} />

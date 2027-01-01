@@ -277,3 +277,53 @@ summary:hover { color: #c9251c; }
   .saved-link svg { width: 20px; }
   .footer-inner { gap: 10px; }
 }
+
+/* Community publishing and review */
+.sign-in { font-weight: 800; white-space: nowrap; }
+.sign-in:hover, .tools button:hover, .text-action:hover, .feed-row a:hover { color: #c9251c; }
+.forum { max-width: 764px; min-height: 72vh; padding-block: 42px 84px; }
+.forum h1 { margin: 22px 0; font-size: clamp(32px, 4vw, 52px); line-height: 1.15; letter-spacing: -.025em; }
+.forum h2 { margin: 20px 0 12px; }
+.forum, .discussion { overflow-wrap: anywhere; line-height: 1.65; }
+.composer { display: grid; gap: 20px; margin-block: 24px; }
+.composer label { font-weight: 750; }
+.composer input, .composer textarea, .composer select {
+  display: block; width: 100%; margin-top: 6px; padding: 11px 14px; color: var(--ink);
+  background: white; border: var(--rule); border-radius: 6px;
+  font-family: inherit; font-size: 16px; line-height: 1.55; font-weight: 400; resize: vertical;
+}
+.composer :is(input,textarea,select):focus { outline: 2px solid var(--red); outline-offset: 2px; }
+.tools { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 18px; margin-block: 15px; }
+.tools button, .text-action, .tools a, .parent { width: fit-content; font-size: 15px; font-weight: bold; text-decoration: underline; text-underline-offset: 4px; }
+.tools button, .text-action { min-height: 34px; }
+.vote-tools button { padding: 6px 12px; border: var(--rule); border-radius: 5px; text-decoration: none; }
+.vote-tools button[aria-pressed=true] { color: white; background: var(--ink); }
+.forum [role=alert], .discussion [role=alert] { color: #b11614; font-weight: bold; }
+.forum button:disabled, .discussion button:disabled { opacity: .55; cursor: default; }
+.manage, .reader-post, .discussion { border-top: var(--rule); padding-top: 16px; margin-top: 36px; }
+.reader-post { margin: 12px 0 30px; }
+.forum .discussion { border: none; padding: 0; margin-top: 18px; }
+.reader-post p, .comment p { white-space: pre-wrap; margin: 15px 0; line-height: 1.8; }
+.reader-post p { font-size: 18px; }
+.feed-row, .comment { padding: 18px 0; border-top: 1px solid #999; }
+.feed-row a { display: block; font-size: 19px; margin-bottom: 5px; }
+.comment.reply { padding-left: 20px; border-left: 2px solid #bbb; margin-left: 10px; }
+.comment:target { background: #ffe8d8; }
+.comment .tools, .comment p { margin-block: 6px; }
+.comment small, .reader-post small { color: #555; font-size: 14px; }
+@media (min-width: 901px) and (max-width: 1230px) {
+  .header-inner:has(.sign-in, .cl-userButton-root) { grid-template-columns: auto 1fr auto; gap: 15px; }
+  .nav { justify-content: center; gap: 13px; }
+  .header-inner:has(.sign-in, .cl-userButton-root) .logo { font-size: 19px; }
+  .header-inner:has(.sign-in, .cl-userButton-root) .logo img { width: 36px; }
+}
+@media (max-width: 900px) {
+  .nav .sign-in { justify-self: start; padding-block: 9px; }
+}
+@media (max-width: 620px) {
+  .forum { padding-block: 28px 54px; }
+  .tools { gap: 8px 12px; }
+  .vote-tools button { padding-inline: 8px; font-size: 14px; }
+}
+.local-preview { text-align: center; font: 13px/2 var(--mono); padding: 4px; background: #f2d686; }
+.local-preview a { text-decoration: underline; }
