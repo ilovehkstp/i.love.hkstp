@@ -43,7 +43,6 @@ export function Feed({ lang, filter }: { lang: Language; filter?: Filter }) {
         {filter && posts && posts.length > 12 && <Link href={{pathname:forum,query:{...filter,page:filter.page+1}}}>{en ? "Next" : "下一頁"} →</Link>}
       </div>
     </div>
-    {!filter && <h3>{en ? "GitHub submissions" : "GitHub 投稿"}</h3>}
   </>;
 }
 

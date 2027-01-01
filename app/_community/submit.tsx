@@ -6,7 +6,6 @@ import { allowPhotos } from "./settings";
 import Script from "next/script";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { localPath, type Language } from "../locale";
-import { Instructions } from "../submission";
 import { accepting, categories, failure, local, useCommunity } from "./client";
 
 declare global {
@@ -115,7 +114,7 @@ export function Submit({ lang }: { lang: Language }) {
         {preview && <article className="reader-post"><h2>{title}</h2><p>{body}</p><p>{options}</p></article>}
         {!local && <Challenge en={en} key={attempt} />}
         <button className="contribute" disabled={busy || processing}>{en ? "Send for review" : "送交審核"}</button>
-      </form> : <Instructions lang={lang} />}
+      </form> : <p className="notice">{en ? "Submissions are temporarily unavailable. Please try again later." : "暫停接受投稿，請稍後再試。"}</p>}
     {error && <p role="alert">{error}</p>}
     <section className="manage">
       <h2>{en ? "Manage a submission" : "管理投稿"}</h2>

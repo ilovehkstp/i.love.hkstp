@@ -3,10 +3,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useId, useRef, useState } from "react";
+import { useState } from "react";
 import { Icon } from "./icons";
 import { localPath, type Language } from "./locale";
-import { Instructions } from "./submission";
 import { Login, enabled } from "./_community/client";
 import { LanguageSwitch } from "./language-switch";
 
@@ -23,28 +22,9 @@ export function Logo({ lang }: Props) {
 
 export function Contribute({ lang }: Props) {
   const en = lang === "en";
-  const dialog = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
-  if (enabled) return <Link className="contribute" href={localPath(lang, "/submit")}>
+  return <Link className="contribute" href={localPath(lang, "/submit")}>
     <Icon name="pen" size={19} /> {en ? "Submit" : "我要投稿"}
   </Link>;
-  return (
-    <>
-      <button className="contribute" onClick={() => dialog.current?.showModal()}>
-        <Icon name="pen" size={19} /> {en ? "Submit" : "我要投稿"}
-      </button>
-      <dialog ref={dialog} aria-labelledby={titleId}>
-        <button className="icon-button close" aria-label={en ? "Close" : "關閉"} onClick={() => dialog.current?.close()}>
-          <Icon name="close" />
-        </button>
-        <h2 id={titleId}>{en ? "Share your story" : "分享你的園區故事"}</h2>
-        <Instructions lang={lang} />
-        <Link className="guide" onClick={() => dialog.current?.close()} href={localPath(lang, "/faq#submit")}>
-          {en ? "Submission guide and FAQ" : "投稿指南及常見問題"}
-        </Link>
-      </dialog>
-    </>
-  );
 }
 
 export function Header({ lang }: Props) {

@@ -1,6 +1,6 @@
 # I Love HKSTP community roadmap
 
-Keep the bilingual site, existing article URLs, search and local bookmarks working throughout the rollout. Keep earlier public GitHub submissions readable and clearly separate from moderated submissions. New guests should never need a GitHub account.
+Keep the bilingual site, existing article URLs, search and local bookmarks working throughout the rollout. Guests can submit directly without an account.
 
 ## Release sequence
 
@@ -28,7 +28,7 @@ Target HK$0 per month at low usage. Allow roughly HK$39 per month for Workers Pa
 
 ## Release checks
 
-Verify that only approved stories are public, anonymous bylines never reveal identity, reports can be resolved, and private receipt codes work after refresh. Test failed authentication, repeat votes, cross-device saves, unavailable providers and the existing GitHub feed. Check both locales and keep the current site available if community services are disabled.
+Verify that only approved stories are public, anonymous bylines never reveal identity, reports can be resolved, and private receipt codes work after refresh. Test failed authentication, repeat votes, cross-device saves and unavailable providers. Check both locales and keep the current site available if community services are disabled.
 
 ## Implementation status
 
@@ -48,7 +48,7 @@ The launch code lives in the Next.js app. The shared API is `POST /api/community
 - Anonymous submissions use a blank byline. Story rows carry no member ID. A private receipt code lets the holder check status or withdraw the story. Keep the receipt out of URLs and analytics. The database stores only its digest. A lost receipt cannot be retrieved. To change a submission, withdraw and resubmit.
 - All direct submissions start pending. Approval publishes a story. Declining or withdrawing removes it from public view. Withdrawal is final. These actions retain the underlying text in D1. Comments are posted immediately and may be reported by members or removed by their author. An administrator can dismiss a report or hide the content.
 - Rate limits use hourly windows. The defaults are five submissions per IP address, ten reports per account and 120 actions per account for each of votes, comments and bookmarks. Shared office addresses may need adjustment. Only the derived bucket is stored in the limits table. An anonymous byline does not guarantee network anonymity.
-- With no public keys the existing GitHub flow remains active. Once direct submissions are enabled, the homepage links to earlier GitHub submissions instead of automatically displaying unreviewed issues.
+- When the public keys are missing, the submission page displays an availability notice. The homepage only displays approved posts.
 - The forum supports keyword and hashtag search, category filters, ranking by date, score or discussion volume, pinned posts and 12 topics per page. Authors can include up to five tags and a poll with two to six options. Each member can change their own choice.
 - Members can edit or remove their own comments and follow discussions. Alerts show the latest 50 replies and new comments on followed threads. Unfollowing removes ordinary subscription alerts. Direct replies remain available. Hidden comments and withdrawn posts drop out of the inbox.
 - Administrators can approve a story immediately or schedule it in Hong Kong time. A D1 view evaluates the publication time on each read. No scheduled Worker is required. Pinned stories take priority in the forum and homepage. RSS uses publication order.
@@ -88,7 +88,7 @@ The project has an APAC D1 database named `hkstp-community`. Its binding is in `
    Cloudflare Workers Builds on `main` use the two public browser keys in `next.config.ts` by default. Build variables override those defaults. For manual production deploys, set both values in the build environment or in the ignored `.env.production.local`. Keep the three Worker secrets on Cloudflare.
 
 4. Before public launch, review retention, privacy wording, moderation coverage and analytics settings. Verify email sign-in and the administrator account, failed and successful challenges, and authenticated bookmarking with a second device. Test on the target origin using a controlled release. Review Worker CPU, D1 reads, writes and storage against the budget above.
-5. For rollback, redeploy the previous Worker version and keep D1 intact. Setting both public build variables to empty strings and rebuilding restores GitHub-only navigation. Disable the new API as well by removing the D1 binding when suspending access.
+5. For rollback, redeploy the previous Worker version and keep D1 intact. Setting both public build variables to empty strings and rebuilding suspends submissions. Remove the D1 binding to suspend the API as well.
 
 ### Optional production services
 
