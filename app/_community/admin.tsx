@@ -4,13 +4,14 @@ import { Photo } from "./photo";
 import { useEffect, useState } from "react";
 import type { Language } from "../locale";
 import { Byline, failure, Login, type Story, useCommunity } from "./client";
+import { key } from "./settings";
 
 const queues = { pending: ["待審", "Pending"], scheduled: ["已排程","Scheduled"], published: ["已刊登", "Published"], rejected: ["不獲刊登", "Declined"], reports: ["舉報", "Reports"] };
 type Item = Story & { publish_at?: number; reason?: string; comment?: number; thread?: string };
 
 export function Admin({ lang }: { lang: Language }) {
   const en = lang === "en";
-  const { member, account, call } = useCommunity();
+  const { member, account, call, syncFailed, refresh: checkAccess } = useCommunity();
   const [status, setStatus] = useState("pending");
   const [before, setBefore] = useState<number>();
   const [revision, setRevision] = useState(0);
@@ -46,7 +47,18 @@ export function Admin({ lang }: { lang: Language }) {
 
   return <main className="wrap forum">
     <h1>{en ? "Community review" : "社區審核"}</h1>
-    {!member || !admin ? <div className="tools">{!member && <Login lang={lang} />}{en ? "Administrator access required." : "只限管理員。"}</div> : <>
+    {!member ? <div className="tools">
+      <Login lang={lang} />
+      {key ? (en ? "Sign in with the Google account assigned to community review." : "請使用獲授權審核投稿的 Google 帳戶登入。") :
+        (en ? "Administrator access required." : "只限管理員。")}
+    </div> : syncFailed ? <div className="tools">
+      <span role="alert">{en ? "Couldn’t check your access." : "未能核實你的審核權限。"}</span>
+      <button onClick={checkAccess}>{en ? "Try again" : "再試一次"}</button>
+    </div> : !account ? <p role="status">{en ? "Checking access…" : "正在核實權限…"}</p> :
+      !admin ? <div className="tools">
+        {en ? "This account doesn’t have review access." : "此帳戶沒有審核權限。"}
+        <button onClick={checkAccess}>{en ? "Check again" : "重新核實"}</button>
+      </div> : <>
       <div className="tools vote-tools">{Object.entries(queues).map(([key, label]) =>
         <button key={key} disabled={busy} aria-pressed={status === key} onClick={() => refresh(key)}>{label[en ? 1 : 0]}</button>)}</div>
       {error && <p role="alert">{error}</p>}

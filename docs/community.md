@@ -7,7 +7,7 @@ Keep the bilingual site, existing article URLs, search and local bookmarks worki
 | Stage | Work | Estimated developer days |
 | --- | --- | --- |
 | 1. Publishing | Direct submissions, guest anonymity, optional byline, preview, private management, categories, reports, admin approval, removal, spam controls and audit history. Follow up with tags, images, pinning and editorial tools. | 4–7 |
-| 2. Accounts | Google sign-in with Clerk and synchronized bookmarks. Follow up with GitHub and email sign-in, profiles, account controls and language sync. | 3–5 |
+| 2. Accounts | Google-only sign-in through Clerk, synchronized bookmarks and member preferences. Follow up with account controls and language sync. | 3–5 |
 | 3. Interaction | Member comments, replies and one changeable vote per member per story. Follow up with sharing, sorting, views, trending stories, reply alerts and member editing. | 4–6 |
 | 4. Forum | Paginated discussions, polls, pinned topics and subscriptions. Start with general, workplace, food, transport, technology, jobs, housing, complaints, marketplace and events. | 4–7 |
 | 5. Automation | Notification centre, mentions, review updates, opt-in digests with unsubscribe, scheduled publication, usage dashboard and duplicate checks for permitted RSS headlines and source links. Require editorial review. | 3–5 |
@@ -74,7 +74,7 @@ The project has an APAC D1 database named `hkstp-community`. Its binding is in `
 
 1. Check the target and backups before applying new migrations. Use `npx wrangler d1 migrations list COMMUNITY_DB --remote` to check pending migrations, then `npx wrangler d1 migrations apply COMMUNITY_DB --remote` to apply them. Never point the local role preview at the production database.
 
-2. Configure a Clerk application for the production domain. Verify its web and mail DNS records and HTTPS certificates. The site uses Clerk's sign-in modal with Google and email codes. The Google web client must allow `https://i.love.hkstp.us` and redirect to `https://clerk.i.love.hkstp.us/v1/oauth_callback`. For moderation, use the administrator's user ID from the production website instance. The Clerk dashboard login is separate.
+2. Configure a Clerk application for the production domain. Verify its web and mail DNS records and HTTPS certificates. The site uses Clerk’s Google-only sign-in and sign-up. Email codes and other providers are disabled. Guests still submit without an account. The Google web client must allow `https://i.love.hkstp.us` and redirect to `https://clerk.i.love.hkstp.us/v1/oauth_callback`. For moderation, confirm the designated administrator has signed in with Google, then use that verified account’s user ID from the production website instance. Never grant access to an account based on sign-up order. The Clerk dashboard login is separate.
 3. Create a Cloudflare Turnstile widget for the canonical hostname. Configure the two build variables and three Worker bindings below. Rebuild after changing a public value. Use Worker secrets for server values and keep them out of the repository. The API uses the [Clerk session verifier](https://clerk.com/docs/reference/backend/verify-token) and checks the [Turnstile response](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/) for the submission action and expected hostname.
 
    | Name | Where | Value |
@@ -87,7 +87,7 @@ The project has an APAC D1 database named `hkstp-community`. Its binding is in `
 
    Cloudflare Workers Builds on `main` use the two public browser keys in `next.config.ts` by default. Build variables override those defaults. For manual production deploys, set both values in the build environment or in the ignored `.env.production.local`. Keep the three Worker secrets on Cloudflare.
 
-4. Before public launch, review retention, privacy wording, moderation coverage and analytics settings. Verify email sign-in and the administrator account, failed and successful challenges, and authenticated bookmarking with a second device. Test on the target origin using a controlled release. Review Worker CPU, D1 reads, writes and storage against the budget above.
+4. Before public launch, review retention, privacy wording, moderation coverage and analytics settings. Verify Google sign-in and the administrator account, failed and successful challenges, and authenticated bookmarking with a second device. Test on the target origin using a controlled release. Review Worker CPU, D1 reads, writes and storage against the budget above.
 5. For rollback, redeploy the previous Worker version and keep D1 intact. Setting both public build variables to empty strings and rebuilding suspends submissions. Remove the D1 binding to suspend the API as well.
 
 ### Optional production services
