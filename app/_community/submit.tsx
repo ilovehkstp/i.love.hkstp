@@ -61,6 +61,10 @@ export function Submit({ lang }: { lang: Language }) {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
+    if (!local && !data.get("cf-turnstile-response")) {
+      setError(en ? "Complete the verification above before sending your story." : "請先完成上方的驗證，再送交審核。");
+      return;
+    }
     setBusy(true);
     setError("");
     try {

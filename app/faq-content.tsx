@@ -13,11 +13,15 @@ export function FAQ({ lang }: { lang: Language }) {
   const en = lang === "en";
   const home = localPath(lang);
   const direct = en ? [
+    ["When do I need a Google account?", "You can read and submit stories without signing in. Sign in with Google to comment, vote, report content, follow discussions or sync bookmarks."],
+    ["Can I include a photo?", "Attach one JPEG, PNG or WebP up to 8 MB and add a description. Only reviewers can see it before publication. Withdrawing the story or declining it during review deletes the photo."],
     ["Where will my story appear?", "Editors review stories before they appear in Community posts. Leave the nickname blank for an anonymous byline. Do not include sensitive information. Technical checks still apply to anonymous submissions."],
     ["How do I withdraw a submission?", "Keep the private receipt shown after submission. Paste it into Manage a submission on the Submit page to check its status or withdraw it. To correct a story, withdraw it and submit a new version."],
     ["How do I report a problem?", "Sign in and choose Report on a story or comment."],
     ["Where are my bookmarks?", "Signed-in bookmarks sync across devices. Guest bookmarks stay in the original browser and are separate from your account."],
   ] : [
+    ["甚麼時候需要 Google 帳戶？", "閱讀和投稿毋須登入。留言、投票、舉報、追蹤討論或跨裝置同步收藏時，請使用 Google 帳戶登入。"],
+    ["投稿可以附上相片嗎？", "可上載一張不超過 8 MB 的 JPEG、PNG 或 WebP 相片，並須填寫相片描述。刊登前只有審核人員可以查看。撤回投稿或審核不通過時，系統會刪除相片。"],
     ["投稿後在哪裏看到文章？", "投稿經審核後會在「讀者投稿」刊登。暱稱留空即匿名刊登，請勿提供敏感資料。匿名投稿仍須通過防濫用檢查。"],
     ["如何撤回投稿？", "請保管投稿後顯示的私人收據。在投稿頁的「管理投稿」貼上收據，即可查詢狀態或撤回。如需修改，請先撤回再重新投稿。"],
     ["如何舉報不當內容？", "登入後按文章或留言下方的「舉報」。"],
