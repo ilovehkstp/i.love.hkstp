@@ -5,8 +5,8 @@ import { useEffect, useState } from "react";
 import type { Language } from "../locale";
 import { Byline, failure, Login, type Story, useCommunity } from "./client";
 
-const queues = { pending: ["待審", "Pending"], published: ["已刊登", "Published"], rejected: ["不獲刊登", "Declined"], reports: ["舉報", "Reports"] };
-type Item = Story & { reason?: string; comment?: number; thread?: string };
+const queues = { pending: ["待審", "Pending"], scheduled: ["已排程","Scheduled"], published: ["已刊登", "Published"], rejected: ["不獲刊登", "Declined"], reports: ["舉報", "Reports"] };
+type Item = Story & { publish_at?: number; reason?: string; comment?: number; thread?: string };
 
 export function Admin({ lang }: { lang: Language }) {
   const en = lang === "en";
@@ -34,11 +34,11 @@ export function Admin({ lang }: { lang: Language }) {
     setBefore(cursor);
     setRevision(n => n + 1);
   }
-  async function moderate(id: number, decision: string) {
+  async function moderate(id: number, decision: string, when?: number) {
     if ((decision === "remove" || decision === "rejected") && !confirm(en ? "Remove this from public view?" : "確定停止公開顯示？")) return;
     setBusy(true);
     try {
-      await call({ action: "moderate", id, decision });
+      await call({ action: "moderate", id, decision, when });
       refresh(status, before);
     } catch (err) { setError(failure(err, en)); }
     finally { setBusy(false); }
@@ -58,6 +58,17 @@ export function Admin({ lang }: { lang: Language }) {
         {item.alt && <Photo id={Number(item.thread || item.id)} alt={item.alt} en={en} />}
         <p>{item.body}</p>
         {item.poll && <ol>{JSON.parse(item.poll).map((choice: string) => <li key={choice}>{choice}</li>)}</ol>}
+        {status === "scheduled" && item.publish_at && <strong>
+          {new Date(item.publish_at*1000).toLocaleString(en ? "en-GB" : "zh-HK",{timeZone:"Asia/Hong_Kong"})} HKT
+        </strong>}
+        {status === "pending" && <form className="tools" onSubmit={e => {
+          e.preventDefault();
+          const date = new FormData(e.currentTarget).get("date");
+          void moderate(item.id,"schedule",Date.parse(date + ":00+08:00")/1000);
+        }}>
+          <label>{en ? "Publish at (Hong Kong time)" : "刊登時間（香港時間）"} <input type="datetime-local" name="date" required /></label>
+          <button disabled={busy}>{en ? "Approve and schedule" : "批准及排程"}</button>
+        </form>}
         <div className="tools">
           {item.reason ? <>
             <button disabled={busy} onClick={() => moderate(item.id, "dismiss")}>{en ? "Dismiss report" : "駁回舉報"}</button>

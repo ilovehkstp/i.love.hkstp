@@ -177,3 +177,25 @@ test("only the author can edit a visible comment", async t => {
   await member("deleteComment",{thread,id:1});
   await assert.rejects(member("editComment",edit),{status:404});
 });
+
+test("scheduled stories appear only when due, including their photos", async t => {
+  const {guest,admin,db,sqlite} = fixture(t);
+  const {receipt} = await guest("submit",story);
+  sqlite.exec("UPDATE posts SET media='test.jpg' WHERE id=1");
+  const media = {get: async () => ({arrayBuffer: async () => new Uint8Array([42]).buffer})};
+  const photo = (admin=false) => community(db,{member:admin?"moderator":null,admin},{action:"photo",id:1},[],media);
+  const when = Math.floor(Date.now()/1000)+3600;
+  await admin("moderate",{decision:"schedule",id:1,when});
+  assert.equal((await guest("status",{receipt})).status,"scheduled");
+  assert.equal((await admin("queue",{status:"scheduled"})).length,1);
+  assert.deepEqual(await guest("feed"),[]);
+  assert.deepEqual(await guest("forum"),[]);
+  await assert.rejects(guest("thread",{thread:"1"}),{status:404});
+  await assert.rejects(photo(),{status:404});
+  assert.ok((await photo(true)).src);
+  sqlite.exec("UPDATE posts SET publish_at=unixepoch()-1 WHERE id=1");
+  assert.equal((await guest("feed")).length,1);
+  assert.ok((await photo()).src);
+  await guest("withdraw",{receipt});
+  await assert.rejects(photo(),{status:404});
+});

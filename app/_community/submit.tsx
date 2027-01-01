@@ -40,7 +40,7 @@ function Challenge({ en }: { en: boolean }) {
 }
 
 const statuses = {
-  pending: ["等候審核", "Pending review"], published: ["已刊登", "Published"],
+  pending: ["等候審核", "Pending review"], scheduled: ["已排程", "Scheduled"], published: ["已刊登", "Published"],
   rejected: ["不獲刊登", "Declined"], withdrawn: ["已撤回", "Withdrawn"],
 };
 type Receipt = { title: string; status: keyof typeof statuses; id: number };

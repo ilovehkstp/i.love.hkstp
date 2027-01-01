@@ -57,8 +57,8 @@ export async function community(db: D1Database, viewer: Viewer, input: Input, ar
 
   if (action === "photo") {
     const row = await sql(`SELECT media FROM posts WHERE id=? AND media IS NOT NULL
-      AND (status='published' OR (?=1 AND status IN ('pending','rejected')))`,
-      id(input.id), admin && member ? 1 : 0).first<{media:string}>();
+      AND (id IN (SELECT id FROM visible_posts WHERE id=?) OR (?=1 AND status!='withdrawn'))`,
+      id(input.id), id(input.id), admin && member ? 1 : 0).first<{media:string}>();
     if (!row || !media) throw new CommunityError(404);
     const file = await media.get(row.media);
     if (!file) throw new CommunityError(404);
@@ -68,7 +68,7 @@ export async function community(db: D1Database, viewer: Viewer, input: Input, ar
     const category = field(input.category ?? "", 20, true);
     if (category && !validTopic(category)) throw new CommunityError();
     const search = field(input.search ?? "", 100, true);
-    const order = input.sort === "score" ? "score DESC" : input.sort === "replies" ? "replies DESC" : "p.id DESC";
+    const order = input.sort === "score" ? "score DESC" : input.sort === "replies" ? "replies DESC" : "p.publish_at DESC";
     const page = id(input.page ?? 1);
     if (page > 10000) throw new CommunityError();
     const values = [];
@@ -87,12 +87,12 @@ export async function community(db: D1Database, viewer: Viewer, input: Input, ar
     return rows(sql(`SELECT p.id,p.title,p.byline,p.category,p.created,p.pinned,p.tags,
         (SELECT COUNT(*) FROM comments WHERE thread=CAST(p.id AS TEXT) AND removed=0) replies,
         (SELECT COALESCE(SUM(value),0) FROM votes WHERE thread=CAST(p.id AS TEXT)) score
-      FROM posts p WHERE p.status='published' ${filter}
+      FROM visible_posts p WHERE 1 ${filter}
       ORDER BY p.pinned DESC, ${order}, p.id DESC LIMIT 13 OFFSET ?`, ...values, (page-1)*12));
   }
   if (action === "feed") {
-    return rows(sql(`SELECT id,title,byline,category,created,pinned,tags FROM posts
-      WHERE status='published' ORDER BY pinned DESC,id DESC LIMIT 6`));
+    return rows(sql(`SELECT id,title,byline,category,created,pinned,tags FROM visible_posts
+      ORDER BY pinned DESC,publish_at DESC,id DESC LIMIT 6`));
   }
   if (action === "submit") {
     const title = field(input.title, 120);
@@ -136,7 +136,7 @@ export async function community(db: D1Database, viewer: Viewer, input: Input, ar
     if (action === "withdraw") {
       await sql("UPDATE posts SET status='withdrawn' WHERE receipt=?", receipt).run();
     }
-    const post = await sql("SELECT id,title,status FROM posts WHERE receipt=?", receipt).first();
+    const post = await sql("SELECT id,title,CASE WHEN status='published' AND publish_at>unixepoch() THEN 'scheduled' ELSE status END AS status FROM posts WHERE receipt=?", receipt).first();
     if (!post) throw new CommunityError(404);
     return post;
   }
@@ -152,14 +152,23 @@ export async function community(db: D1Database, viewer: Viewer, input: Input, ar
           WHERE r.resolved=0 AND r.id < ? ORDER BY r.id DESC LIMIT 21`, before));
       }
       const status = field(input.status, 20);
-      if (!["pending","published","rejected"].includes(status)) throw new CommunityError();
+      if (status === "scheduled" || status === "published") {
+        const comparison = status === "scheduled" ? ">" : "<=";
+        return rows(sql(`SELECT ${columns},publish_at FROM posts WHERE status='published'
+          AND publish_at ${comparison} unixepoch() AND id < ? ORDER BY id DESC LIMIT 21`, before));
+      }
+      if (!["pending","rejected"].includes(status)) throw new CommunityError();
       return rows(sql(`SELECT ${columns} FROM posts WHERE status=? AND id < ? ORDER BY id DESC LIMIT 21`, status, before));
     }
     const target = id(input.id);
     const decision = field(input.decision, 20);
     const statements = [];
-    if (decision === "published" || decision === "rejected") {
-      statements.push(sql("UPDATE posts SET status=? WHERE id=? AND status != 'withdrawn'", decision, target));
+    if (decision === "schedule") {
+      const when = id(input.when);
+      if (when * 1000 <= Date.now() || when > 253402300799) throw new CommunityError();
+      statements.push(sql("UPDATE posts SET status='published',publish_at=? WHERE id=? AND status='pending'",when,target));
+    } else if (decision === "published" || decision === "rejected") {
+      statements.push(sql("UPDATE posts SET status=?,publish_at=unixepoch() WHERE id=? AND status != 'withdrawn'", decision, target));
     } else if (decision === "pin" || decision === "unpin") {
       statements.push(sql("UPDATE posts SET pinned=? WHERE id=? AND status='published'", decision === "pin" ? 1 : 0, target));
     } else if (decision === "dismiss" || decision === "remove") {
@@ -210,14 +219,14 @@ export async function community(db: D1Database, viewer: Viewer, input: Input, ar
     SELECT c.id,c.created,c.thread,p.title,substr(c.body,1,160) preview,
       c.id>COALESCE((SELECT last_read FROM inbox WHERE member=?),0) unread
     FROM activity a JOIN comments c ON c.id=a.id
-    LEFT JOIN posts p ON p.id=c.thread AND p.status='published'
+    LEFT JOIN visible_posts p ON p.id=c.thread
     WHERE c.removed=0 AND c.member!=? AND (p.id IS NOT NULL OR c.thread IN (SELECT value FROM json_each(?)))
     ORDER BY c.id DESC LIMIT 50`, member,member,member,member,JSON.stringify(articles)));
   }
 
   const thread = field(input.thread, 100);
   const post = articles.includes(thread) ? null : await sql(
-    `SELECT ${columns} FROM posts WHERE status='published' AND CAST(id AS TEXT)=? AND id=?`, thread, thread
+    `SELECT ${columns} FROM visible_posts WHERE CAST(id AS TEXT)=? AND id=?`, thread, thread
   ).first();
   if (!post && !articles.includes(thread)) throw new CommunityError(404);
   if (action === "thread") {
