@@ -102,7 +102,9 @@ export async function community(db: D1Database, viewer: Viewer, input: Input, ar
   }
   if (action === "submit") {
     const title = field(input.title, 120);
-    const body = field(input.body, 8000);
+    // Leading indentation and trailing spaces carry meaning in Markdown.
+    const body = input.body;
+    if (typeof body !== "string" || !body.trim() || body.length > 8000) throw new CommunityError();
     const byline = field(input.byline, 40, true);
     const category = field(input.category, 20);
     if (!validTopic(category)) throw new CommunityError();

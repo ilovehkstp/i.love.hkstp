@@ -1,6 +1,7 @@
 "use client";
 
 import { Photo } from "./photo";
+import StoryMarkdown from "./story-markdown";
 import { useEffect, useState } from "react";
 import type { Language } from "../locale";
 import { Byline, failure, Login, type Story, useCommunity } from "./client";
@@ -68,7 +69,10 @@ export function Admin({ lang }: { lang: Language }) {
         <h2>{item.title || item.thread} {item.comment && "#" + item.comment}</h2>
         {item.reason ? <p className="notice">{item.reason}</p> : <Byline post={item} en={en} />}
         {item.alt && <Photo id={Number(item.thread || item.id)} alt={item.alt} en={en} />}
-        <p>{item.body}</p>
+        {item.comment ? <p>{item.body}</p> : <>
+          <StoryMarkdown body={item.body} />
+          <details><summary>{en ? "Markdown source" : "Markdown 原文"}</summary><p>{item.body}</p></details>
+        </>}
         {item.poll && <ol>{JSON.parse(item.poll).map((choice: string) => <li key={choice}>{choice}</li>)}</ol>}
         {status === "scheduled" && item.publish_at && <strong>
           {new Date(item.publish_at*1000).toLocaleString(en ? "en-GB" : "zh-HK",{timeZone:"Asia/Hong_Kong"})} HKT

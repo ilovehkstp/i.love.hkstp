@@ -5,7 +5,10 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Byline, enabled, failure, Login, type Story, useCommunity } from "./client";
 import { localPath, type Language } from "../locale";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { key } from "./settings";
+
+const StoryMarkdown = dynamic(() => import("./story-markdown"));
 
 type Comment = {
   id: number; parent: number | null; byline: string; body: string;
@@ -89,7 +92,8 @@ export function Thread({ lang, thread, reader = false }: { lang: Language; threa
   const { post, comments, score, mine } = discussion;
   return <section className="discussion">
     {post && <article className="reader-post">
-      <h1>{post.title}</h1><Byline post={post} en={en} />{post.alt && <Photo id={post.id} alt={post.alt} en={en} />}<p>{post.body}</p>
+      <h1>{post.title}</h1><Byline post={post} en={en} />{post.alt && <Photo id={post.id} alt={post.alt} en={en} />}
+      <StoryMarkdown body={post.body} />
     </article>}
     {post?.poll && <fieldset className="poll">
       <legend>{en ? "Community poll" : "社區投票"}</legend>

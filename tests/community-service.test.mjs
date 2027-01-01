@@ -35,6 +35,19 @@ function fixture(t) {
 }
 const story = { title: "Park", body: "My story", byline: "", category: "life" };
 
+test("Markdown source survives review and publication verbatim", async t => {
+  const { guest, admin } = fixture(t);
+  const body = "    indented code\n\n## 園區\n\n**Hello**  \n[Details](https://example.org)\n";
+  await guest("submit", {...story,body});
+  const [pending] = await admin("queue", {status:"pending"});
+  assert.equal(pending.body,body);
+  await assert.rejects(guest("thread",{thread:String(pending.id)}),{status:404});
+  await admin("moderate",{id:pending.id,decision:"published"});
+  assert.equal((await guest("thread",{thread:String(pending.id)})).post.body,body);
+  await assert.rejects(guest("submit",{...story,body:" ".repeat(10)}),{status:400});
+  await assert.rejects(guest("submit",{...story,body:"x".repeat(8001)}),{status:400});
+});
+
 test("only admins can publish, private receipts allow withdrawal and cannot be recovered publicly", async t => {
   const { guest, member, admin, sqlite } = fixture(t);
   await assert.rejects(guest("submit", { ...story, body: "   " }), {status:400});
