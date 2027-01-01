@@ -49,7 +49,7 @@ export function Admin({ lang }: { lang: Language }) {
     <h1>{en ? "Community review" : "社區審核"}</h1>
     {!member ? <div className="tools">
       <Login lang={lang} />
-      {key ? (en ? "Sign in with the Google account assigned to community review." : "請使用獲授權審核投稿的 Google 帳戶登入。") :
+      {key ? (en ? "Sign in with the email address assigned to community review." : "請使用獲授權審核投稿的電郵地址登入。") :
         (en ? "Administrator access required." : "只限管理員。")}
     </div> : syncFailed ? <div className="tools">
       <span role="alert">{en ? "Couldn’t check your access." : "未能核實你的審核權限。"}</span>
