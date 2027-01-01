@@ -214,3 +214,29 @@ test("RSS exports escaped titles and stable public links without receipts or unp
   await guest("withdraw",{receipt});
   assert.doesNotMatch(await feed(),/<item>/);
 });
+
+test("private D1 photos require approval and are deleted on withdrawal or rejection", async t => {
+  const { guest, admin, sqlite } = fixture(t);
+  const bytes = Buffer.alloc(384 * 1024);
+  bytes.writeUInt16BE(0xffd8, 0);
+  bytes.writeUInt16BE(0xffd9, bytes.length - 2);
+  const photo = "data:image/jpeg;base64," + bytes.toString("base64");
+  const data = { ...story, photo, alt: "Garden" };
+  await assert.rejects(guest("submit", { ...data, alt: "" }), { status: 400 });
+  await assert.rejects(guest("submit", { ...data, photo: "data:image/jpeg;base64,invalid" }), { status: 400 });
+  const {receipt} = await guest("submit", data);
+  await assert.rejects(guest("photo", {id:1}), {status:404});
+  assert.equal((await admin("photo", {id:1})).src, photo);
+  await admin("moderate", {id:1, decision:"published"});
+  assert.equal((await guest("photo", {id:1})).src, photo);
+  assert.equal("src" in (await guest("feed"))[0], false);
+  await guest("withdraw", {receipt});
+  await assert.rejects(admin("photo", {id:1}), {status:404});
+  await guest("submit", data);
+  await admin("moderate", {id:2, decision:"rejected"});
+  assert.equal(sqlite.prepare("SELECT count(*) n FROM story_photos").get().n, 0);
+  sqlite.exec("WITH RECURSIVE n(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM n WHERE i<256) INSERT INTO story_photos SELECT i,'test' FROM n");
+  await assert.rejects(guest("submit", data), {status:507});
+  await guest("submit", story);
+  assert.equal(sqlite.prepare("SELECT count(*) n FROM posts").get().n, 3);
+});

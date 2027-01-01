@@ -96,8 +96,7 @@ export async function POST(request: Request) {
     } else if (viewer.member && ["comment","report","vote","bookmark","ballot","follow","readAlerts","editComment","deleteComment"].includes(input.action)) {
       await limit(db, input.action + ":" + viewer.member, input.action === "report" ? 10 : 120);
     }
-    const media = local || process.env.NEXT_PUBLIC_COMMUNITY_MEDIA === "1" ? env.COMMUNITY_MEDIA : undefined;
-    return respond(await community(db, viewer, input, articles, media));
+    return respond(await community(db, viewer, input, articles, env.COMMUNITY_MEDIA));
   } catch (error) {
     const status = error instanceof CommunityError ? error.status : error instanceof SyntaxError ? 400 : 503;
     return respond({ error: status }, status);

@@ -26,6 +26,7 @@ async function request<T>(data: RequestData, token?: string): Promise<T> {
 
 export function failure(error: unknown, en: boolean) {
   const code = error instanceof Error && error.message;
+  if (code === "507") return en ? "Photo storage is full. Remove the photo to submit your story." : "相片儲存空間已滿，請移除相片再投稿。";
   if (code === "429") return en ? "Hourly limit reached. Please try again later." : "已達每小時上限，請稍後再試。";
   if (code === "404") return en ? "No matching story. Check your link or receipt." : "找不到文章，請檢查連結或收據。";
   if (code === "401") return en ? "Please sign in again." : "請重新登入。";

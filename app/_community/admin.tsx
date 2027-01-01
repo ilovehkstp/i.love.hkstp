@@ -35,7 +35,7 @@ export function Admin({ lang }: { lang: Language }) {
     setRevision(n => n + 1);
   }
   async function moderate(id: number, decision: string, when?: number) {
-    if ((decision === "remove" || decision === "rejected") && !confirm(en ? "Remove this from public view?" : "確定停止公開顯示？")) return;
+    if ((decision === "remove" || decision === "rejected") && !confirm(en ? "Remove this content? Declining a story deletes its photo." : "確定移除內容？拒絕刊登文章會刪除附圖。")) return;
     setBusy(true);
     try {
       await call({ action: "moderate", id, decision, when });

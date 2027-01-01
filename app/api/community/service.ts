@@ -59,7 +59,13 @@ export async function community(db: D1Database, viewer: Viewer, input: Input, ar
     const row = await sql(`SELECT media FROM posts WHERE id=? AND media IS NOT NULL
       AND (id IN (SELECT id FROM visible_posts WHERE id=?) OR (?=1 AND status!='withdrawn'))`,
       id(input.id), id(input.id), admin && member ? 1 : 0).first<{media:string}>();
-    if (!row || !media) throw new CommunityError(404);
+    if (!row) throw new CommunityError(404);
+    if (row.media.startsWith("d1:")) {
+      const image = await sql("SELECT src FROM story_photos WHERE media=?", row.media).first();
+      if (!image) throw new CommunityError(404);
+      return image;
+    }
+    if (!media) throw new CommunityError(404);
     const file = await media.get(row.media);
     if (!file) throw new CommunityError(404);
     return {src: "data:image/jpeg;base64," + Buffer.from(await file.arrayBuffer()).toString("base64")};
@@ -106,25 +112,37 @@ export async function community(db: D1Database, viewer: Viewer, input: Input, ar
     const choices = options.map(option => field(option, 80));
     if (new Set(choices.map(c => c.toLowerCase())).size !== choices.length) throw new CommunityError();
     const receipt = crypto.randomUUID();
+    const values = [title, body, byline, category, await digest(receipt), tags,
+      choices.length ? JSON.stringify(choices) : null];
+    const insert = "INSERT INTO posts(title,body,byline,category,receipt,tags,poll,media,alt)";
     let key = null;
     let alt = "";
     if (input.photo != null) {
-      if (!media) throw new CommunityError(503);
       alt = field(input.alt, 200);
       const photo = field(input.photo, 524311);
       if (!photo.startsWith("data:image/jpeg;base64,")) throw new CommunityError();
       const bytes = Buffer.from(photo.slice(23), "base64");
-      if (bytes.length < 64 || bytes.readUInt16BE(0) !== 0xffd8 ||
+      if (bytes.length < 64 || bytes.toString("base64") !== photo.slice(23) || bytes.readUInt16BE(0) !== 0xffd8 ||
           bytes.readUInt16BE(bytes.length - 2) !== 0xffd9 || bytes.includes("Exif\0\0")) {
         throw new CommunityError();
+      }
+      if (!media) {
+        // One D1 transaction reserves a slot and creates the matching post.
+        // At capacity text-only submissions remain available.
+        const slot = "d1:" + crypto.randomUUID();
+        const [image] = await db.batch([
+          sql(`INSERT INTO story_photos(media,src) SELECT ?,?
+            WHERE (SELECT count(*) FROM story_photos) < 256`, slot, photo),
+          sql(`${insert} SELECT ?,?,?,?,?,?,?,media,? FROM story_photos WHERE media=?`, ...values, alt, slot),
+        ]);
+        if (!image.meta.changes) throw new CommunityError(507);
+        return { receipt };
       }
       key = "stories/" + crypto.randomUUID() + ".jpg";
       await media.put(key, bytes, {httpMetadata:{contentType:"image/jpeg"}});
     }
     try {
-      await sql(`INSERT INTO posts(title,body,byline,category,receipt,tags,poll,media,alt)
-        VALUES(?,?,?,?,?,?,?,?,?)`, title, body, byline, category, await digest(receipt), tags,
-        choices.length ? JSON.stringify(choices) : null, key, alt).run();
+      await sql(`${insert} VALUES(?,?,?,?,?,?,?,?,?)`, ...values, key, alt).run();
     } catch (err) {
       if (key) await media?.delete(key);
       throw err;

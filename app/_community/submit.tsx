@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { Attachment } from "./photo";
-import { allowPhotos } from "./settings";
 import Script from "next/script";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { localPath, type Language } from "../locale";
@@ -104,7 +103,7 @@ export function Submit({ lang }: { lang: Language }) {
           <input name="tags" maxLength={150} placeholder={en ? "#lunch #coffee" : "#午餐 #咖啡"} /></label>
         <label>{en ? "Public nickname (leave blank for anonymous)" : "公開暱稱（留空匿名）"}<input name="byline" maxLength={40} autoComplete="off" /></label>
         <label>{en ? "Your story" : "內文"}<textarea required rows={9} maxLength={8000} value={body} onChange={e => setBody(e.target.value)} /></label>
-        {allowPhotos && <Attachment en={en} processing={setProcessing} />}
+        <Attachment en={en} processing={setProcessing} />
         <details><summary>{en ? "Add a poll" : "加入投票"}</summary>
           <label>{en ? "Enter 2–6 distinct choices, one per line (80 characters each)." : "輸入 2 至 6 個不同選項，每行一個（每項最多 80 字）。"}
             <textarea rows={4} maxLength={500} value={options} onChange={e => setOptions(e.target.value)} /></label>
