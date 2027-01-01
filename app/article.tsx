@@ -1,3 +1,4 @@
+import { Thread } from "./_community/thread";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -52,6 +53,7 @@ export function Article({ slug, lang }: { slug: string; lang: Language }) {
           ))}
         </section>
       </article>
+      <Thread key={slug} thread={slug} lang={lang} />
     </main>
   );
 }
