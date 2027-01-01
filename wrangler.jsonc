@@ -13,5 +13,12 @@
   },
   "images": {
     "binding": "IMAGES"
-  }
+  },
+  "d1_databases": [
+    {
+      "binding": "COMMUNITY_DB",
+      "database_name": "hkstp-community",
+      "database_id": "99ab348a-8c58-4b74-9dc1-074d8b61dc2d"
+    }
+  ]
 }

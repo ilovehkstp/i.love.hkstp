@@ -62,15 +62,9 @@ With no Clerk publishable key set, the local preview bar lets you switch between
 
 ### Production activation
 
-The checked-in production configuration has no database ID or credentials. Keep the same canonical origin as `app/site.ts` for the API, Clerk and Turnstile. Recheck the origin if using a staging domain.
+The project has an APAC D1 database named `hkstp-community`. Its binding is in `wrangler.jsonc`. Provisioning the database does not deploy or activate the new Worker. Keep the same canonical origin as `app/site.ts` for the API, Clerk and Turnstile. Recheck the origin if using a staging domain.
 
-1. Create or select a Cloudflare D1 database in the intended account. Add the following top-level binding to `wrangler.jsonc`, replacing the example ID and name. Apply the migration with `npx wrangler d1 migrations apply COMMUNITY_DB --remote` after checking the target database and backups.
-
-   ```json
-   "d1_databases": [
-     { "binding": "COMMUNITY_DB", "database_name": "hkstp-community", "database_id": "<actual D1 ID>" }
-   ]
-   ```
+1. Check the target and backups before applying new migrations. Use `npx wrangler d1 migrations list COMMUNITY_DB --remote` to check pending migrations, then `npx wrangler d1 migrations apply COMMUNITY_DB --remote` to apply them. Never point the local role preview at the production database.
 
 2. Configure a Clerk application for the production domain. Enable Google sign-in, configure the provider credentials and redirect URLs in Clerk, and identify the initial administrator's Clerk user ID. The site uses Clerk's sign-in modal. Other login methods depend on the Clerk dashboard settings.
 3. Create a Cloudflare Turnstile widget for the canonical hostname. Configure the two build variables and three Worker bindings below. Rebuild after changing a public value. Use Worker secrets for server values and keep them out of the repository. The API uses the [Clerk session verifier](https://clerk.com/docs/reference/backend/verify-token) and checks the [Turnstile response](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/) for the submission action and expected hostname.
