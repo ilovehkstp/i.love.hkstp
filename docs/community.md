@@ -17,7 +17,7 @@ The first release takes the eight launch priorities from stages 1–3. Readers c
 
 ## Backend and budget
 
-Use the existing Next.js app on Cloudflare Workers, D1 for relational data, Clerk for identity and Turnstile for submission checks. Add R2 when enabling media and Brevo for newsletters. Keep public posts separate from account identifiers and private management credentials. Enforce permissions in the API. Avoid collecting unnecessary personal information.
+Use the existing Next.js app on Cloudflare Workers, D1 for relational data, Clerk for identity and Turnstile for submission checks. Use D1 for the first 256 photos. Consider R2 if the collection grows. Email delivery is deferred. Keep public posts separate from account identifiers and private management credentials. Enforce permissions in the API. Avoid collecting unnecessary personal information.
 
 Target HK$0 per month at low usage. Allow roughly HK$39 per month for Workers Paid if necessary, using HK$7.8 per US dollar. This excludes labour, domain renewal and overages. Check current prices and account-wide usage before launch.
 
@@ -39,7 +39,7 @@ The launch code lives in the Next.js app. The shared API is `POST /api/community
 | Submit, check status or withdraw | `/submit` | `/en/submit` |
 | Approved stories | `/#community` | `/en#community` |
 | Discussion archive | `/community` | `/en/community` |
-| Replies and followed discussions | `/alerts` | `/en/alerts` |
+| Member preferences and alerts | `/alerts` | `/en/alerts` |
 | Newsletter RSS source | `/community.xml` | `/en/community.xml` |
 | Reader story and replies | `/community/<id>` | `/en/community/<id>` |
 | Review queue and reports | `/admin` | `/en/admin` |
@@ -50,9 +50,9 @@ The launch code lives in the Next.js app. The shared API is `POST /api/community
 - Rate limits use hourly windows. The defaults are five submissions per IP address, ten reports per account and 120 actions per account for each of votes, comments and bookmarks. Shared office addresses may need adjustment. Only the derived bucket is stored in the limits table. An anonymous byline does not guarantee network anonymity.
 - When the public keys are missing, the submission page displays an availability notice. The homepage only displays approved posts.
 - The forum supports keyword and hashtag search, category filters, ranking by date, score or discussion volume, pinned posts and 12 topics per page. Authors can include up to five tags and a poll with two to six options. Each member can change their own choice.
-- Members can edit or remove their own comments and follow discussions. Alerts show the latest 50 replies and new comments on followed threads. Unfollowing removes ordinary subscription alerts. Direct replies remain available. Hidden comments and withdrawn posts drop out of the inbox.
+- Members can edit or remove their own comments and follow discussions. Alerts show the latest 50 replies and new comments on followed threads. Unfollowing removes ordinary subscription alerts. Direct replies remain available. Hidden comments and withdrawn posts drop out of the inbox. The bell links to profile and notification settings and indicates unread messages on sign-in, focus and inbox updates. Members can filter for direct replies or include followed discussions. An optional nickname syncs across devices and fills new comment forms. Users can change it for each comment. The submission form always starts with a blank byline.
 - Administrators can approve a story immediately or schedule it in Hong Kong time. A D1 view evaluates the publication time on each read. No scheduled Worker is required. Pinned stories take priority in the forum and homepage. RSS uses publication order.
-- Optional photo uploads use a private R2 bucket. The browser converts a JPEG, PNG or WebP up to 8 MiB into one JPEG of up to 384 KiB. The form requires a description. Reviewers can see the attachment before publication. Withdrawal hides the photo but retains the object. Define a deletion policy for rejected and withdrawn submissions before enabling uploads.
+- Guests can attach one JPEG, PNG or WebP up to 8 MiB. The browser re-encodes it as a JPEG up to 384 KiB and requires a description. The private D1 photo table holds up to 256 images (128 MiB of base64 data plus prefixes and database overhead). The slot reservation and post insertion commit together. At capacity, remove the attachment to submit text. Only reviewers can access pending and scheduled photos. Withdrawal or rejection deletes the D1 photo, including when moderation removes a reported story. Reapproval restores text only.
 - Remaining roadmap work includes richer profiles, language sync, mentions, review alerts, inbound news aggregation and editorial analytics. Hosted email delivery requires provider setup. No paid services are required to try the local version.
 
 ### Local preview
@@ -70,11 +70,11 @@ With no Clerk publishable key set, the local preview bar lets you switch between
 
 ### Production activation
 
-The project has an APAC D1 database named `hkstp-community`. Its binding is in `wrangler.jsonc`. Migrations 0001 through 0007 have been applied and verified. Provisioning the database does not deploy or activate the new Worker. Keep the same canonical origin as `app/site.ts` for the API, Clerk and Turnstile. Recheck the origin if using a staging domain.
+The project has an APAC D1 database named `hkstp-community`. Its binding is in `wrangler.jsonc`. Migrations 0001 through 0009 have been applied and verified. Provisioning the database does not deploy or activate the new Worker. Keep the same canonical origin as `app/site.ts` for the API, Clerk and Turnstile. Recheck the origin if using a staging domain.
 
 1. Check the target and backups before applying new migrations. Use `npx wrangler d1 migrations list COMMUNITY_DB --remote` to check pending migrations, then `npx wrangler d1 migrations apply COMMUNITY_DB --remote` to apply them. Never point the local role preview at the production database.
 
-2. Configure a Clerk application for the production domain. Verify its web and mail DNS records and HTTPS certificates. The site uses Clerk's sign-in modal with email verification. To add Google later, supply production OAuth credentials and register Clerk's redirect URL with Google. For moderation, use the administrator's user ID from the production website instance. The Clerk dashboard login is separate.
+2. Configure a Clerk application for the production domain. Verify its web and mail DNS records and HTTPS certificates. The site uses Clerk's sign-in modal with Google and email codes. The Google web client must allow `https://i.love.hkstp.us` and redirect to `https://clerk.i.love.hkstp.us/v1/oauth_callback`. For moderation, use the administrator's user ID from the production website instance. The Clerk dashboard login is separate.
 3. Create a Cloudflare Turnstile widget for the canonical hostname. Configure the two build variables and three Worker bindings below. Rebuild after changing a public value. Use Worker secrets for server values and keep them out of the repository. The API uses the [Clerk session verifier](https://clerk.com/docs/reference/backend/verify-token) and checks the [Turnstile response](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/) for the submission action and expected hostname.
 
    | Name | Where | Value |
@@ -92,6 +92,6 @@ The project has an APAC D1 database named `hkstp-community`. Its binding is in `
 
 ### Optional production services
 
-**Photos.** R2 was disabled in this Cloudflare account at setup time. For a text-only launch leave `NEXT_PUBLIC_COMMUNITY_MEDIA` unset. To enable photos, provision a private bucket, add it to the production Wrangler configuration as `COMMUNITY_MEDIA`, set `NEXT_PUBLIC_COMMUNITY_MEDIA=1` for the build and verify moderation and withdrawal on the target origin. Do not use the emulator bucket in production.
+**Larger photo collection.** Monitor D1 storage and the number of rows in `story_photos`. R2 is disabled on this account. To move new uploads to R2 later, review pricing, configure retention for rejected and withdrawn objects, then bind a private bucket as `COMMUNITY_MEDIA`. Existing D1 images remain readable. Leave the binding absent to use the same D1 path as local tests.
 
-**Weekly newsletter.** The website produces RSS feeds of up to 50 published community headlines and links. Each language links to its own reading pages. Submissions remain in their original language. Set `NEXT_PUBLIC_NEWSLETTER_SIGNUP_URL` to an HTTPS hosted subscription form to show the opt-in link. Configure confirmed opt-in and unsubscribe handling in the provider. Use the [Brevo RSS campaign integration](https://help.brevo.com/hc/en-us/articles/360013130059-RSS-Campaign-integration-Automatically-share-your-blog-posts-with-your-subscribers) with one feed per audience and a weekly schedule. Check the account allowance and review a test issue before activating any sends. The site does not store email addresses or send email itself. Removing a story from RSS cannot retract an email that was already delivered.
+**Weekly newsletter (deferred).** The website produces RSS feeds of up to 50 published community headlines and links. Each language links to its own reading pages. Submissions remain in their original language. Set `NEXT_PUBLIC_NEWSLETTER_SIGNUP_URL` to an HTTPS hosted subscription form to show the opt-in link. Configure confirmed opt-in and unsubscribe handling in the provider. Use the [Brevo RSS campaign integration](https://help.brevo.com/hc/en-us/articles/360013130059-RSS-Campaign-integration-Automatically-share-your-blog-posts-with-your-subscribers) with one feed per audience and a weekly schedule. Check the account allowance and review a test issue before activating any sends. The site does not store email addresses or send email itself. Removing a story from RSS cannot retract an email that was already delivered.
