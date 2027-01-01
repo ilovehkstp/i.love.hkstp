@@ -240,3 +240,27 @@ test("private D1 photos require approval and are deleted on withdrawal or reject
   await guest("submit", story);
   assert.equal(sqlite.prepare("SELECT count(*) n FROM posts").get().n, 3);
 });
+
+test("comment preferences are private, keep direct replies and preserve read state", async t => {
+  const { guest, member, other, admin } = fixture(t);
+  const thread = "transport";
+  const prefs = { nickname:" Park reader ", repliesOnly:true };
+  await assert.rejects(guest("preferences",prefs),{status:401});
+  await assert.rejects(member("preferences",{...prefs,nickname:"x".repeat(41)}),{status:400});
+  await assert.rejects(member("preferences",{...prefs,repliesOnly:"yes"}),{status:400});
+  await member("follow",{thread,following:true});
+  await member("comment",{thread,body:"Hello",byline:""});
+  await other("comment",{thread,body:"General",byline:""});
+  assert.equal((await member("account")).unread,true);
+  const account = await member("preferences",prefs);
+  assert.equal(account.nickname,"Park reader");
+  assert.equal(account.unread,false);
+  assert.equal((await other("account")).nickname,"");
+  assert.deepEqual(await member("alerts"),[]);
+  await admin("comment",{thread,parent:1,body:"Reply",byline:""});
+  assert.equal((await member("account")).unread,true);
+  assert.deepEqual((await member("alerts")).map(r=>r.preview),["Reply"]);
+  await member("readAlerts",{through:3});
+  assert.equal((await member("preferences",{nickname:"",repliesOnly:false})).unread,false);
+  assert.equal((await guest("thread",{thread})).comments[0].byline,"");
+});

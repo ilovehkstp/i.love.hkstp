@@ -35,7 +35,7 @@ export function failure(error: unknown, en: boolean) {
   return en ? "Couldn’t complete the request. Please try again." : "未能完成，請稍後再試。";
 }
 
-type Account = { saved: string[]; admin: boolean };
+type Account = { saved: string[]; admin: boolean; nickname: string; repliesOnly: boolean; unread: boolean };
 type Session = {
   call: Call;
   member: boolean;
@@ -43,6 +43,8 @@ type Session = {
   syncFailed?: boolean;
   busy?: boolean;
   save?: (slug: string, saved: boolean) => Promise<void>;
+  preferences?: (nickname: string, repliesOnly: boolean) => Promise<void>;
+  refresh?: () => void;
 };
 const Context = createContext<Session>({ call: request, member: false });
 export const useCommunity = () => useContext(Context);
@@ -57,6 +59,7 @@ function SessionProvider({ children, userId, getToken }: {
 }) {
   const [data, setData] = useState<{ owner: string; account: Account }>();
   const [busy, setBusy] = useState(false);
+  const [revision, setRevision] = useState(0);
   const [failedOwner, setFailedOwner] = useState<string>();
   const call: Call = useCallback(async (input: RequestData) => {
     if (!userId || !getToken || ["feed","submit","status","withdraw"].includes(String(input.action))) return request(input);
@@ -76,18 +79,21 @@ function SessionProvider({ children, userId, getToken }: {
     sync();
     window.addEventListener("focus", sync);
     return () => { current = false; window.removeEventListener("focus", sync); };
-  }, [call, userId]);
+  }, [call, userId, revision]);
 
-  async function save(slug: string, saved: boolean) {
+  async function update(input: RequestData) {
     if (!userId || busy) return;
     setBusy(true);
     try {
-      const account = await call<Account>({ action: "bookmark", slug, saved });
+      const account = await call<Account>(input);
       setFailedOwner(undefined);
       setData({ owner: userId, account });
     } finally { setBusy(false); }
   }
-  return <Context.Provider value={{ call, member: !!userId, account: data && data.owner === userId ? data.account : undefined, save, busy, syncFailed: !!userId && failedOwner === userId }}>
+  return <Context.Provider value={{ call, member: !!userId, account: data && data.owner === userId ? data.account : undefined,
+    save: (slug, saved) => update({action:"bookmark", slug, saved}),
+    preferences: (nickname, repliesOnly) => update({action:"preferences", nickname, repliesOnly}),
+    refresh: () => setRevision(n => n + 1), busy, syncFailed: !!userId && failedOwner === userId }}>
     {children}
   </Context.Provider>;
 }

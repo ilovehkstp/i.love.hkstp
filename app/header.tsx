@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Icon } from "./icons";
 import { localPath, type Language } from "./locale";
-import { Login, enabled } from "./_community/client";
+import { Login, enabled, useCommunity } from "./_community/client";
 import { LanguageSwitch } from "./language-switch";
 
 type Props = { lang: Language };
@@ -30,6 +30,7 @@ export function Contribute({ lang }: Props) {
 export function Header({ lang }: Props) {
   const en = lang === "en";
   const [open, setOpen] = useState(false);
+  const { member, account } = useCommunity();
   const path = usePathname();
   const home = localPath(lang);
   const links = [
@@ -51,6 +52,12 @@ export function Header({ lang }: Props) {
           {links.map(([href, label]) => (
             <Link key={href} href={href} aria-current={path === href ? "page" : undefined}>{label}</Link>
           ))}
+          {member && <Link className="alerts-link" href={localPath(lang,"/alerts")}
+            aria-label={account?.unread ? (en ? "Unread alerts" : "未讀通知") : (en ? "My alerts" : "我的通知")}
+            title={en ? "Profile and alerts" : "個人檔案及通知"}>
+            <Icon name="bell" size={21} />
+            {account?.unread && <span className="unread-dot" />}
+          </Link>}
           <Login lang={lang} />
         </nav>
         <div className="actions">

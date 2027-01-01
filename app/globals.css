@@ -272,6 +272,9 @@ summary:hover { color: #c9251c; }
 
 /* Community publishing and review */
 .sign-in { font-weight: 800; white-space: nowrap; }
+.alerts-link { display: inline-flex; align-items: center; padding-inline: 4px; }
+.unread-dot { position: absolute; right: 2px; top: 8px; width: 11px; height: 11px; background: var(--red); border: 2px solid var(--paper); border-radius: 50%; }
+#preferences { margin-bottom: 20px; border-bottom: 1px solid #999; }
 .sign-in:hover, .tools button:hover, .text-action:hover, .feed-row a:hover { color: #c9251c; }
 .forum { max-width: 764px; min-height: 72vh; padding-block: 42px 84px; }
 .forum h1 { margin: 22px 0; font-size: clamp(32px, 4vw, 52px); line-height: 1.15; letter-spacing: -.025em; }

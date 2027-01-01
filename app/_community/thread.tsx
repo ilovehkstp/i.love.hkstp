@@ -15,7 +15,7 @@ type Discussion = { following: boolean; counts: {choice:number; total:number; mi
 
 export function Thread({ lang, thread, reader = false }: { lang: Language; thread: string; reader?: boolean }) {
   const en = lang === "en";
-  const { member, call } = useCommunity();
+  const { member, call, account } = useCommunity();
   const [discussion, setDiscussion] = useState<Discussion>();
   const [more, setMore] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -153,7 +153,9 @@ export function Thread({ lang, thread, reader = false }: { lang: Language; threa
     {member && <form className="composer" onSubmit={comment}>
       {reply && <div className="tools">{en ? "Replying to" : "回覆"} #{reply}
         <button type="button" onClick={() => setReply(undefined)}>{en ? "Cancel" : "取消"}</button></div>}
-      <label>{en ? "Nickname (optional)" : "暱稱（選填）"}<input name="byline" maxLength={40} /></label>
+      <label>{en ? "Nickname (optional)" : "暱稱（選填）"}
+        <input name="byline" maxLength={40} autoComplete="off" defaultValue={account?.nickname ?? ""} />
+      </label>
       <label>{en ? "Comment" : "留言"}<textarea id="comment-body" rows={4} name="body" maxLength={2000} required /></label>
       <button className="contribute" disabled={busy}>{en ? "Post comment" : "發表留言"}</button>
     </form>}

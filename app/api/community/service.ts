@@ -207,16 +207,46 @@ export async function community(db: D1Database, viewer: Viewer, input: Input, ar
     if (!result.at(-2)?.meta.changes) throw new CommunityError(409);
     return { ok: true };
   }
-  if (action === "account" || action === "bookmark") {
+  // Share the same visibility rules between the inbox and the header indicator.
+  const activity = (unreadOnly: boolean) => sql(`WITH prefs AS (
+      SELECT COALESCE(i.last_read,0) last_read, COALESCE(i.replies_only,0) replies_only
+      FROM (SELECT 1) LEFT JOIN inbox i ON i.member=?
+    ), activity AS (
+      SELECT child.id FROM comments parent JOIN comments child ON child.parent=parent.id
+        WHERE parent.member=? AND parent.removed=0
+      UNION
+      SELECT c.id FROM follows f JOIN comments c ON c.thread=f.thread AND c.id>f.since
+        WHERE f.member=? AND (SELECT replies_only FROM prefs)=0
+    )
+    SELECT ${unreadOnly ? "1" : "c.id,c.created,c.thread,p.title,substr(c.body,1,160) preview,c.id>prefs.last_read unread"}
+    FROM activity a JOIN comments c ON c.id=a.id CROSS JOIN prefs
+    LEFT JOIN visible_posts p ON p.id=c.thread
+    WHERE c.removed=0 AND c.member!=? AND (p.id IS NOT NULL OR c.thread IN (SELECT value FROM json_each(?)))
+    ${unreadOnly ? "AND c.id>prefs.last_read LIMIT 1" : "ORDER BY c.id DESC LIMIT 50"}`,
+    member,member,member,member,JSON.stringify(articles));
+
+  if (action === "account" || action === "bookmark" || action === "preferences") {
     if (!member) throw new CommunityError(401);
+    if (action === "preferences") {
+      const nickname = field(input.nickname, 40, true);
+      if (typeof input.repliesOnly !== "boolean") throw new CommunityError();
+      await sql(`INSERT INTO inbox(member,nickname,replies_only) VALUES(?,?,?)
+        ON CONFLICT(member) DO UPDATE SET nickname=excluded.nickname,replies_only=excluded.replies_only`,
+        member, nickname, input.repliesOnly ? 1 : 0).run();
+    }
     if (action === "bookmark") {
       const slug = field(input.slug, 100);
       if (!articles.includes(slug) || typeof input.saved !== "boolean") throw new CommunityError();
       await sql(input.saved ? "INSERT OR IGNORE INTO bookmarks VALUES (?,?)" :
         "DELETE FROM bookmarks WHERE member=? AND slug=?", member, slug).run();
     }
-    const saved = await rows(sql("SELECT slug FROM bookmarks WHERE member=?", member));
-    return { admin, saved: saved.map((row) => row.slug) };
+    const [saved, profile, unread] = await db.batch<Record<string, unknown>>([
+      sql("SELECT slug FROM bookmarks WHERE member=?", member),
+      sql("SELECT nickname,replies_only FROM inbox WHERE member=?", member),
+      activity(true),
+    ]);
+    return { admin, saved: saved.results.map(row => row.slug), nickname: profile.results[0]?.nickname ?? "",
+      repliesOnly: Boolean(profile.results[0]?.replies_only), unread: unread.results.length > 0 };
   }
 
   if (action === "alerts" || action === "readAlerts") {
@@ -225,21 +255,7 @@ export async function community(db: D1Database, viewer: Viewer, input: Input, ar
       await sql(`INSERT INTO inbox(member,last_read) SELECT ?, MIN(?, COALESCE(MAX(id),0)) FROM comments WHERE 1
         ON CONFLICT(member) DO UPDATE SET last_read=MAX(last_read,excluded.last_read)`, member, id(input.through)).run();
     }
-    // Derive notifications from current visibility. Hiding a comment or story
-    // immediately removes its preview without copying private content.
-    return rows(sql(`WITH activity AS (
-      SELECT child.id FROM comments parent JOIN comments child ON child.parent=parent.id
-        WHERE parent.member=? AND parent.removed=0
-      UNION
-      SELECT c.id FROM follows f JOIN comments c ON c.thread=f.thread AND c.id>f.since
-        WHERE f.member=?
-    )
-    SELECT c.id,c.created,c.thread,p.title,substr(c.body,1,160) preview,
-      c.id>COALESCE((SELECT last_read FROM inbox WHERE member=?),0) unread
-    FROM activity a JOIN comments c ON c.id=a.id
-    LEFT JOIN visible_posts p ON p.id=c.thread
-    WHERE c.removed=0 AND c.member!=? AND (p.id IS NOT NULL OR c.thread IN (SELECT value FROM json_each(?)))
-    ORDER BY c.id DESC LIMIT 50`, member,member,member,member,JSON.stringify(articles)));
+    return rows(activity(false));
   }
 
   const thread = field(input.thread, 100);
