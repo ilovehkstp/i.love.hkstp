@@ -59,6 +59,7 @@ export function Forum({ lang, params }: { lang: Language; params: Record<string,
   };
   if (!enabled) return <main className="forum wrap"><Link className="more" href={localPath(lang)+"#community"}>{en ? "Community posts" : "讀者投稿"} →</Link></main>;
   const state = JSON.stringify(filter);
+  const signup = process.env.NEXT_PUBLIC_NEWSLETTER_SIGNUP_URL;
   return <main className="forum wrap">
     <div className="section-heading">
       <h1>{en ? "Discussions" : "園區討論"}</h1>
@@ -81,5 +82,15 @@ export function Forum({ lang, params }: { lang: Language; params: Record<string,
     </form>
     {(filter.category || filter.search) && <Link className="guide" href={url}>{en ? "Clear filters" : "清除篩選"}</Link>}
     <Feed key={state} lang={lang} filter={filter} />
+    <section className="manage">
+      <h2>{en ? "Follow the community" : "訂閱社區動態"}</h2>
+      <p>{en ? "Get new stories in your feed reader." : "在閱讀器接收最新投稿。"}</p>
+      <div className="tools">
+        <a href={localPath(lang,"/community.xml")}>{en ? "RSS feed" : "RSS 訂閱"}</a>
+        {signup?.startsWith("https://") && <a href={signup} rel="noopener noreferrer" target="_blank">
+          {en ? "Subscribe to the weekly email" : "訂閱每週電郵"} ↗
+        </a>}
+      </div>
+    </section>
   </main>;
 }

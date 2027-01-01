@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
+import { communityRss } from "../app/api/community/rss.ts";
 import { community, limit } from "../app/api/community/service.ts";
 
 // Exercise the migration and actual SQL without credentials or a remote database.
@@ -15,7 +16,7 @@ function fixture(t) {
   const db = {
     prepare(text) {
       const stmt = sqlite.prepare(text);
-      return { bind: (...params) => ({
+      return { all: () => ({ results: stmt.all() }), bind: (...params) => ({
         first: () => stmt.get(...params),
         all: () => ({ results: stmt.all(...params).map(row => ({ ...row })) }),
         run: () => ({ meta: stmt.run(...params) }),
@@ -198,4 +199,18 @@ test("scheduled stories appear only when due, including their photos", async t =
   assert.ok((await photo()).src);
   await guest("withdraw",{receipt});
   await assert.rejects(photo(),{status:404});
+});
+
+test("RSS exports escaped titles and stable public links without receipts or unpublished content", async t => {
+  const {admin,guest,db} = fixture(t);
+  const {receipt} = await guest("submit",{...story,title:"<Hello> & 你好"});
+  const feed = async () => (await communityRss(db,"https://example.org","en")).text();
+  assert.doesNotMatch(await feed(),/<item>/);
+  await admin("moderate",{id:1,decision:"published"});
+  const xml = await feed();
+  assert.match(xml,/&lt;Hello&gt; &amp; 你好/);
+  assert.match(xml,/https:\/\/example.org\/en\/community\/1/);
+  assert.ok(!xml.includes(receipt) && !xml.includes(story.body));
+  await guest("withdraw",{receipt});
+  assert.doesNotMatch(await feed(),/<item>/);
 });

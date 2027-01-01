@@ -4,6 +4,7 @@ import { Header, Logo } from "./header";
 import { localPath, type Language } from "./locale";
 import { siteOrigin } from "./site";
 import "./globals.css";
+import { enabled } from "./_community/settings";
 import { CommunityProvider } from "./_community/client";
 
 export function siteMetadata(lang: Language): Metadata {
@@ -25,6 +26,7 @@ export function Shell({ children, lang }: { children: React.ReactNode; lang: Lan
   return (
     <html lang={en ? "en" : "zh-HK"}>
       <head>
+        {enabled && <link rel="alternate" type="application/rss+xml" title="I Love HKSTP" href={localPath(lang, "/community.xml")} />}
         <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-KNWSLX7X" />
         <script>{`
           window.dataLayer = window.dataLayer || [];
