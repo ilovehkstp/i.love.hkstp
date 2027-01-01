@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { Attachment } from "./photo";
+import { Editor } from "./editor";
+import styles from "./editor.module.css";
 import Script from "next/script";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { localPath, type Language } from "../locale";
@@ -51,7 +53,6 @@ export function Submit({ lang }: { lang: Language }) {
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [preview, setPreview] = useState(false);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [options, setOptions] = useState("");
@@ -61,6 +62,10 @@ export function Submit({ lang }: { lang: Language }) {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
+    if (!title.trim() || !body.trim()) {
+      setError(en ? "Enter a headline and story before submitting." : "請填寫題目和內文。");
+      return;
+    }
     if (!local && !data.get("cf-turnstile-response")) {
       setError(en ? "Complete the verification above before sending your story." : "請先完成上方的驗證，再送交審核。");
       return;
@@ -92,31 +97,42 @@ export function Submit({ lang }: { lang: Language }) {
     finally { setBusy(false); }
   }
 
-  return <main className="wrap forum">
+  return <main className={"wrap forum " + styles.page}>
     <Link className="more" href={localPath(lang) + "#community"}>← {en ? "Community posts" : "讀者投稿"}</Link>
     <h1>{en ? "Share your story" : "分享你的園區故事"}</h1>
     {sent ? <p className="notice" role="status">{en ? "Submitted for review. Copy your private receipt below. Anyone with it can check or withdraw this story." :
       "投稿已送交審核。請複製並保管以下私人收據，持有人可查詢或撤回文章。"}</p>
-      : accepting ? <form className="composer" onSubmit={submit}>
-        <p>{en ? "No account needed. An editor will review your story before publication. Leave out personal and confidential details." :
-          "毋須帳戶，投稿經審核後才會刊登。請勿披露個人私隱或機密資料。"}</p>
-        <label>{en ? "Headline" : "題目"}<input required maxLength={120} value={title} onChange={e => setTitle(e.target.value)} /></label>
-        <label>{en ? "Category" : "分類"}<select name="category">{Object.entries(categories).map(([value, labels]) =>
-          <option value={value} key={value}>{labels[en ? 1 : 0]}</option>)}</select></label>
-        <label>{en ? "Tags (up to five, separated by spaces)" : "標籤（最多五個，用空格分隔）"}
-          <input name="tags" maxLength={150} placeholder={en ? "#lunch #coffee" : "#午餐 #咖啡"} /></label>
-        <label>{en ? "Public nickname (leave blank for anonymous)" : "公開暱稱（留空匿名）"}<input name="byline" maxLength={40} autoComplete="off" /></label>
-        <label>{en ? "Your story" : "內文"}<textarea required rows={9} maxLength={8000} value={body} onChange={e => setBody(e.target.value)} /></label>
-        <Attachment en={en} processing={setProcessing} />
-        <details><summary>{en ? "Add a poll" : "加入投票"}</summary>
-          <label>{en ? "Enter 2–6 distinct choices, one per line (80 characters each)." : "輸入 2 至 6 個不同選項，每行一個（每項最多 80 字）。"}
-            <textarea rows={4} maxLength={500} value={options} onChange={e => setOptions(e.target.value)} /></label>
-        </details>
-        <button className="text-action" type="button" aria-expanded={preview} onClick={() => setPreview(!preview)}>
-          {preview ? (en ? "Hide preview" : "收起預覽") : (en ? "Preview" : "預覽")}</button>
-        {preview && <article className="reader-post"><h2>{title}</h2><p>{body}</p><p>{options}</p></article>}
-        {!local && <Challenge en={en} key={attempt} />}
-        <button className="contribute" disabled={busy || processing}>{en ? "Send for review" : "送交審核"}</button>
+      : accepting ? <form className={"composer " + styles.form} onSubmit={submit}>
+        <div className={styles.writing}>
+          <label>{en ? "Headline" : "題目"}
+            <input required maxLength={120} value={title} placeholder={en ? "Give your story a title" : "為文章加上標題"}
+              onChange={e => setTitle(e.target.value)} />
+          </label>
+          <Editor en={en} title={title} body={body} change={setBody} poll={options} />
+        </div>
+        <aside className={styles.details}>
+          <h2>{en ? "Story details" : "投稿資料"}</h2>
+          <label>{en ? "Category" : "分類"}<select name="category">{Object.entries(categories).map(([value, labels]) =>
+            <option value={value} key={value}>{labels[en ? 1 : 0]}</option>)}</select></label>
+          <label>{en ? "Tags" : "標籤"}
+            <input name="tags" aria-describedby="tags-help" maxLength={150} placeholder={en ? "#lunch #coffee" : "#午餐 #咖啡"} />
+          </label>
+          <small id="tags-help">{en ? "Up to five tags, separated by spaces." : "最多五個標籤，以空格分隔。"}</small>
+          <label>{en ? "Public nickname" : "公開暱稱"}<input name="byline" maxLength={40} autoComplete="off"
+            placeholder={en ? "Leave blank for anonymous" : "留空即可匿名"} /></label>
+          <Attachment en={en} processing={setProcessing} />
+          <details><summary>{en ? "Add a poll" : "加入投票"}</summary>
+            <label>{en ? "Enter 2–6 distinct choices, one per line (80 characters each)." : "輸入 2 至 6 個不同選項，每行一個（每項最多 80 字）。"}
+              <textarea rows={4} maxLength={500} value={options} onChange={e => setOptions(e.target.value)} /></label>
+          </details>
+        </aside>
+        <div className={styles.send}>
+          <p>{en ? "No account needed. An editor will review your story before publication. Leave out personal and confidential details." :
+            "毋須帳戶，投稿經審核後才會刊登。請勿披露個人私隱或機密資料。"}</p>
+          {!local && <Challenge en={en} key={attempt} />}
+          <button className="contribute" disabled={busy || processing}>{busy ? (en ? "Sending…" : "傳送中…") :
+            (en ? "Send for review" : "送交審核")}</button>
+        </div>
       </form> : <p className="notice">{en ? "Submissions are temporarily unavailable. Please try again later." : "暫停接受投稿，請稍後再試。"}</p>}
     {error && <p role="alert">{error}</p>}
     <section className="manage">
